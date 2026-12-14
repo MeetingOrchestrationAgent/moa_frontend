@@ -2,4 +2,6 @@
 export const paths = {
   home: '/',
   embeddedWebex: '/embedded/webex',
+  /** 개발 모드 전용 PoC 진단 화면 */
+  embeddedWebexDebug: '/embedded/webex/debug',
 } as const;

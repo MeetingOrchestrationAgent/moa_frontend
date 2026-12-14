@@ -18,6 +18,8 @@ export default defineConfig(({ mode }) => {
       port: 5173,
       // Webex Embedded App은 HTTPS 터널(ngrok, cloudflared)로 dev 서버에 접근한다.
       allowedHosts: true,
+      // npm run dev:tunnel 로 띄우면 페이지가 https://<터널>:443 에서 열리므로 HMR 도 443 으로 붙는다.
+      hmr: process.env.DEV_TUNNEL === '1' ? { protocol: 'wss', clientPort: 443 } : undefined,
       proxy: {
         '/api': { target: proxyTarget, changeOrigin: true },
         '/ws': { target: proxyTarget, changeOrigin: true, ws: true },
