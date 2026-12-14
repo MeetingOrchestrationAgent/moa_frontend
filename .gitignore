@@ -1,0 +1,21 @@
+# deps / build
+node_modules
+dist
+coverage
+*.tsbuildinfo
+
+# env: 비밀값 커밋 금지. 예시는 .env.example 에만
+.env
+.env.*
+!.env.example
+
+# logs
+*.log
+npm-debug.log*
+
+# editor / OS
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+Thumbs.db
