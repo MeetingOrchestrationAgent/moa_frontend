@@ -1,0 +1,11 @@
+{
+  "type": "COLLECTION_STATUS_CHANGED",
+  "meetingId": "101",
+  "eventSequence": "3",
+  "occurredAt": "2026-12-14T05:00:10Z",
+  "payload": {
+    "collectionStatus": "COLLECTING",
+    "consentSatisfied": true,
+    "reasonCode": null
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "type": "AGENT_STATUS_CHANGED",
+  "meetingId": "101",
+  "eventSequence": "2",
+  "occurredAt": "2026-12-14T05:00:03Z",
+  "payload": {
+    "agentStatus": "LOBBY",
+    "reasonCode": null
+  }
+}
