@@ -1,0 +1,29 @@
+# 브랜치 컨벤션: github아이디/type/작업내용-이슈번호
+# 이슈에 담당자(assignee)가 지정되면 라벨에 맞는 브랜치가 자동 생성됩니다.
+branchName: "${issue.title}-${issue.number}"
+gitSafeReplacementChar: "-"
+copyIssueLabelsToPR: true
+copyIssueAssigneeToPR: true
+branches:
+  - label: ✨feat
+    prefix: ${assignee.login}/feat/
+  - label: 🔨refactor
+    prefix: ${assignee.login}/refactor/
+  - label: 🚀chore
+    prefix: ${assignee.login}/chore/
+  - label: 🚑fix
+    prefix: ${assignee.login}/fix/
+  - label: 📝docs
+    prefix: ${assignee.login}/docs/
+  - label: 🎨style
+    prefix: ${assignee.login}/style/
+  - label: ⚡perf
+    prefix: ${assignee.login}/perf/
+  - label: 📦build
+    prefix: ${assignee.login}/build/
+  - label: 🔥remove
+    prefix: ${assignee.login}/remove/
+  - label: 👷ci
+    prefix: ${assignee.login}/ci/
+  - label: ✅test
+    prefix: ${assignee.login}/test/
