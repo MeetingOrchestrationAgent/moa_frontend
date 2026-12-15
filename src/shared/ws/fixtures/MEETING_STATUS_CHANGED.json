@@ -1,0 +1,12 @@
+{
+  "type": "MEETING_STATUS_CHANGED",
+  "meetingId": "101",
+  "eventSequence": "1",
+  "occurredAt": "2026-12-14T05:00:00Z",
+  "payload": {
+    "meetingStatus": "ACTIVE",
+    "startedAt": "2026-12-14T05:00:00Z",
+    "endedAt": null,
+    "rawTranscriptDeleteAt": null
+  }
+}

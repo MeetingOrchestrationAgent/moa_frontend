@@ -1,0 +1,12 @@
+{
+  "type": "TRANSCRIPT_PARTIAL",
+  "meetingId": "101",
+  "eventSequence": "5",
+  "occurredAt": "2026-12-14T05:01:00Z",
+  "payload": {
+    "utteranceId": "utt-0001",
+    "text": "오늘 회의 안건은",
+    "speakerParticipantId": null,
+    "startedAt": "2026-12-14T05:00:58Z"
+  }
+}

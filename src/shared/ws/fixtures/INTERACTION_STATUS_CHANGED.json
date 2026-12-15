@@ -1,0 +1,11 @@
+{
+  "type": "INTERACTION_STATUS_CHANGED",
+  "meetingId": "101",
+  "eventSequence": "7",
+  "occurredAt": "2026-12-14T05:02:00Z",
+  "payload": {
+    "interactionId": "7001",
+    "status": "GENERATING",
+    "reasonCode": null
+  }
+}

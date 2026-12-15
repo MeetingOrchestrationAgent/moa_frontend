@@ -1,0 +1,10 @@
+{
+  "type": "PARTICIPANT_CHANGED",
+  "meetingId": "101",
+  "eventSequence": "4",
+  "occurredAt": "2026-12-14T05:00:12Z",
+  "payload": {
+    "participantId": "9007199254740993",
+    "isPresent": true
+  }
+}

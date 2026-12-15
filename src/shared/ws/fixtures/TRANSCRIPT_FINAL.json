@@ -1,0 +1,21 @@
+{
+  "type": "TRANSCRIPT_FINAL",
+  "meetingId": "101",
+  "eventSequence": "6",
+  "occurredAt": "2026-12-14T05:01:03Z",
+  "payload": {
+    "utteranceId": "utt-0001",
+    "segment": {
+      "segmentId": "5001",
+      "meetingId": "101",
+      "seq": 1,
+      "speakerParticipantId": null,
+      "speakerStatus": "UNKNOWN",
+      "transcriptType": "SPEECH",
+      "transcriptStatus": "FINAL",
+      "text": "오늘 회의 안건은 배포 일정입니다.",
+      "startedAt": "2026-12-14T05:00:58Z",
+      "endedAt": "2026-12-14T05:01:02Z"
+    }
+  }
+}
