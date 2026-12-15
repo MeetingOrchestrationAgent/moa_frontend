@@ -1,0 +1,46 @@
+/* 약관 문서 보기: 확인 대화상자(E-02e) 모양 */
+.dialog {
+  width: calc(100% - 48px);
+  max-width: 392px;
+  max-height: calc(100% - 96px);
+  padding: var(--moa-space-20);
+  border: 1px solid var(--moa-color-border);
+  border-radius: var(--moa-radius-md);
+  background: var(--moa-color-elevated);
+  color: var(--moa-color-text);
+}
+
+.dialog::backdrop {
+  background: var(--moa-color-overlay);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--moa-space-16);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--moa-font-size-xl);
+  font-weight: var(--moa-font-weight-semibold);
+}
+
+.document {
+  min-height: 120px;
+  overflow-y: auto;
+  padding: var(--moa-space-12) var(--moa-space-14);
+  border: 1px solid var(--moa-color-border);
+  border-radius: var(--moa-radius-sm);
+  background: var(--moa-color-bg);
+  font-size: var(--moa-font-size-md);
+  line-height: var(--moa-line-height-relaxed);
+}
+
+.document p {
+  margin: 0;
+}
+
+.muted {
+  color: var(--moa-color-text-subtle);
+}

@@ -1,10 +1,11 @@
 import type { FixtureScenario } from './scenario';
 import type { MeetingDetail } from '@/shared/model';
 import { isInteractionFinished } from '@/shared/model';
-import { FIXTURE_LOGIN_TICKET, fixtureProject, fixtureUser } from './data';
+import { FIXTURE_LOGIN_TICKET, fixtureProject } from './data';
 import { fixtureParticipants } from './liveData';
 import { cancel, createInteraction, live, startAgentJoin } from './liveStore';
 import { readFixtureMeeting, updateFixtureMeeting } from './meetingStore';
+import { agreeFixtureTerms, readFixtureUser } from './userStore';
 
 export interface FixtureRequest {
   params: Record<string, string>;
@@ -57,7 +58,7 @@ export const fixtureHandlers: FixtureHandler[] = [
           accessToken: 'dev-fixture-access-token',
           tokenType: 'Bearer',
           expiresIn: 60 * 60,
-          user: fixtureUser,
+          user: readFixtureUser(req.scenario),
         },
       };
     },
@@ -70,7 +71,21 @@ export const fixtureHandlers: FixtureHandler[] = [
       if (req.scenario === 'expired') {
         return error(401, 'TOKEN_EXPIRED', '로그인이 만료되었습니다.');
       }
-      return requireAuth(req) ?? { status: 200, body: fixtureUser };
+      return requireAuth(req) ?? { status: 200, body: readFixtureUser(req.scenario) };
+    },
+  },
+  // 약관 동의 저장 — 명세에 없어 이슈 #15 에서 정한 구조
+  {
+    method: 'POST',
+    path: '/v1/users/me/agreements',
+    respond: (req) => {
+      const denied = requireAuth(req);
+      if (denied) return denied;
+      const b = (req.body ?? {}) as Record<string, unknown>;
+      if (b.serviceTerms !== true || b.privacy !== true || b.voiceCollection !== true) {
+        return error(400, 'REQUIRED_AGREEMENT_MISSING', '필수 항목에 모두 동의해야 합니다.');
+      }
+      return { status: 200, body: agreeFixtureTerms(req.scenario) };
     },
   },
   // A03. Webex 회의로 MOA 회의 찾기 — 명세 표에 없음 (src/shared/api/endpoints/meetings.ts TODO)

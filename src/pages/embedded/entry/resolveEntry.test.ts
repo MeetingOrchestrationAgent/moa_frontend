@@ -42,6 +42,21 @@ describe('resolveEntry', () => {
     expect(d.clearToken).toHaveBeenCalled();
   });
 
+  it('약관에 동의하지 않은 사용자는 회의 조회 전에 회원가입으로', async () => {
+    const d = deps({ getMe: vi.fn().mockResolvedValue({ ...fixtureUser, termsAgreedAt: null }) });
+    const r = await resolveEntry(d);
+    expect(r).toMatchObject({ kind: 'signup' });
+    expect(d.findMeeting).not.toHaveBeenCalled();
+    expect(entryRedirect(r)).toBe('/embedded/webex/signup/consent');
+  });
+
+  it('약관 필드를 보내지 않는 서버면 가입을 마친 것으로 본다', async () => {
+    const { termsAgreedAt: _omit, ...legacy } = fixtureUser;
+    void _omit;
+    const r = await resolveEntry(deps({ getMe: vi.fn().mockResolvedValue(legacy) }));
+    expect(r).toMatchObject({ kind: 'meeting' });
+  });
+
   it('회의를 찾으면 SDK 회의 ID 로 조회한 회의를 돌려준다', async () => {
     const d = deps();
     await expect(resolveEntry(d)).resolves.toMatchObject({

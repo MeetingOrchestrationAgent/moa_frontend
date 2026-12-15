@@ -35,18 +35,20 @@ const embeddedScreens: RouteObject[] = [
     path: 'login',
     lazy: () => import('@/pages/embedded/LoginPage').then((m) => ({ Component: m.LoginPage })),
   },
-  placeholder('signup/consent', {
-    code: 'E-01a',
-    title: '약관 동의',
-    task: 'B-13',
-    header: 'back',
-  }),
-  placeholder('signup/done', {
-    code: 'E-01b',
-    title: '회원가입 완료',
-    task: 'B-13',
-    header: 'back',
-  }),
+  {
+    path: 'signup/consent',
+    lazy: () =>
+      import('@/pages/embedded/signup/SignupConsentPage').then((m) => ({
+        Component: m.SignupConsentPage,
+      })),
+  },
+  {
+    path: 'signup/done',
+    lazy: () =>
+      import('@/pages/embedded/signup/SignupDonePage').then((m) => ({
+        Component: m.SignupDonePage,
+      })),
+  },
   placeholder('projects', { code: 'E-02', title: '프로젝트', task: 'B-15', header: 'app' }),
   placeholder('projects/:projectId', {
     code: 'E-02b',

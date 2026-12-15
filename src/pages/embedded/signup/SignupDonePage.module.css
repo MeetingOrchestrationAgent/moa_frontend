@@ -1,0 +1,98 @@
+/* E-01b 회원가입 완료: 머리 없이 가운데 안내 + 아래 버튼 */
+.page {
+  height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  padding: var(--moa-space-32) var(--moa-space-32) var(--moa-space-24);
+  background: var(--moa-color-bg);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--moa-space-8);
+}
+
+.brandName {
+  font-size: var(--moa-font-size-xl);
+  font-weight: var(--moa-font-weight-bold);
+  letter-spacing: var(--moa-letter-spacing-tight);
+}
+
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--moa-space-20);
+  padding: var(--moa-space-24) 0;
+}
+
+.check {
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--moa-color-border);
+  border-radius: 50%;
+  background: var(--moa-color-elevated);
+  color: var(--moa-color-success);
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--moa-space-6);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--moa-font-size-3xl);
+  font-weight: var(--moa-font-weight-semibold);
+  letter-spacing: var(--moa-letter-spacing-tight);
+}
+
+.lead {
+  margin: 0;
+  font-size: var(--moa-font-size-md);
+  color: var(--moa-color-text-muted);
+}
+
+.info {
+  margin: 0;
+  border: 1px solid var(--moa-color-border);
+  border-radius: var(--moa-radius-md);
+  font-size: var(--moa-font-size-md);
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--moa-space-12);
+  padding: var(--moa-space-10) var(--moa-space-14);
+}
+
+.row + .row {
+  border-top: 1px solid var(--moa-color-border);
+}
+
+.row dt {
+  color: var(--moa-color-text-subtle);
+}
+
+.row dd {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--moa-space-8);
+}
