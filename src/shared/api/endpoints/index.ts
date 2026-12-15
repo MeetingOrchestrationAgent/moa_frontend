@@ -7,7 +7,17 @@ export type {
   ConsentDecision,
   ConsentResponse,
 } from './meetings';
-export { getProject } from './projects';
+export {
+  createProject,
+  deleteProject,
+  getProject,
+  listMembers,
+  listProjectMeetings,
+  listProjects,
+  registerMeeting,
+  removeMember,
+  renameProject,
+} from './projects';
 export { joinAgent, listParticipants, issueEventsTicket } from './meetings';
 export type { AgentJoinResponse, EventsTicket } from './meetings';
 export { askQuestion, cancelInteraction, getInteraction, listInteractions } from './interactions';

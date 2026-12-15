@@ -126,9 +126,11 @@ function setInteraction(id: string, patch: Partial<InteractionDetail>) {
   Object.assign(i, patch);
   if (patch.status) {
     const finished = isInteractionFinished(patch.status);
-    updateFixtureMeeting(s.scenario, {
-      activeInteraction: finished ? null : { interactionId: id, status: patch.status },
-    });
+    if (i.meetingId === readFixtureMeeting(s.scenario).meetingId) {
+      updateFixtureMeeting(s.scenario, {
+        activeInteraction: finished ? null : { interactionId: id, status: patch.status },
+      });
+    }
     emit('INTERACTION_STATUS_CHANGED', {
       interactionId: id,
       status: patch.status,
@@ -165,13 +167,15 @@ export function createInteraction(
   channel: 'VOICE' | 'CHAT',
   questionText: string | null,
   askedBy: string,
+  meetingId: string = readFixtureMeeting(live().scenario).meetingId,
 ): InteractionDetail {
   const s = live();
   const id = String(s.nextInteractionId++);
   const now = new Date().toISOString();
+  const current = meetingId === readFixtureMeeting(s.scenario).meetingId;
   const interaction: InteractionDetail = {
     interactionId: id,
-    meetingId: readFixtureMeeting(s.scenario).meetingId,
+    meetingId,
     askedByParticipantId: askedBy,
     channel,
     invocationType: channel === 'CHAT' ? 'CHAT' : 'BUTTON',
@@ -186,7 +190,11 @@ export function createInteraction(
     evidence: [],
   };
   s.interactions.push(interaction);
-  updateFixtureMeeting(s.scenario, { activeInteraction: { interactionId: id, status: 'QUEUED' } });
+  if (current) {
+    updateFixtureMeeting(s.scenario, {
+      activeInteraction: { interactionId: id, status: 'QUEUED' },
+    });
+  }
 
   if (channel === 'CHAT') {
     step(id, 600, () => setInteraction(id, { status: 'GENERATING' }));

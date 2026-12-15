@@ -31,6 +31,7 @@ Webex 앱 등록과 PoC(X-01~X-03) 진행 순서는 [docs/webex-dev-setup.md](do
   - 회의 중 화면(B-12): `agent-disconnected`(AI 입장 버튼), `answering`(내 채팅 질문에 답변 생성 중), `realtime-drop`(실시간 연결이 한 번 끊겼다 다시 연결됨). dev 모드는 W01 대신 가짜 이벤트 흐름(`src/shared/api/fixtures/liveStore.ts`)이 수집 중일 때 몇 초마다 발언을 흘려보내고, 질문·AI 입장의 진행 상태를 보낸다
   - 회원가입(B-13): `new-user`(처음 로그인한 사용자, 약관 동의 전 → E-01a → E-01b). 동의 여부는 탭이 열려 있는 동안 기억한다
   - 회의 후 화면(B-14): `ended`(요약 완료, 종료 후 채팅), `summary-pending`(요약 생성 중 → 몇 초 뒤 완료), `summary-failed`, `summary-not-requested`, `summary-unformatted`(양식이 맞지 않는 요약 글), `transcript-deleted`(보관 기간이 지나 전사 원문 삭제)
+  - 프로젝트 화면(B-15): 기본은 결제 시스템 리뉴얼의 소유자. `project-admin`(관리자), `project-member`(멤버), `no-projects`(프로젝트 없음), `unregistered`(등록되지 않은 Webex 회의 → 프로젝트 상세의 '현재 Webex 회의 연결'). 만들기·이름 변경·삭제·멤버 삭제·회의 연결은 탭이 열려 있는 동안만 기억한다(새로 고침하면 처음으로)
 - `/embedded/webex/dev/ui` 공통 컴포넌트 견본과 시나리오 목록 (디자인 `design/embedded` 와 나란히 비교용)
 - Webex 로그인(U01)은 기본이 패널 안 302 이동이다. 패널에서 인가 화면이 막히면 `VITE_LOGIN_MODE=popup` 으로 새 창 로그인을 쓴다.
 
