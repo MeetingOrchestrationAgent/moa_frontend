@@ -16,13 +16,17 @@ npm run dev                  # http://localhost:5173
 | Webex 임베디드 앱 | `/embedded/webex` |
 
 dev 서버는 `/api`, `/ws` 를 `DEV_PROXY_TARGET`(기본 `http://localhost:8080`)으로 프록시한다.
-Webex Embedded App 은 HTTPS 주소가 필요하므로 ngrok/cloudflared 터널로 dev 서버를 노출한다.
+Webex Embedded App 은 HTTPS 주소가 필요하므로 `npm run dev:tunnel`(cloudflared 임시 터널)로 dev 서버를 노출한다.
+Webex 앱 등록과 PoC(X-01~X-03) 진행 순서는 [docs/webex-dev-setup.md](docs/webex-dev-setup.md) 참고.
+
+개발 모드에서만 `/embedded/webex/debug` 진단 화면(Embedded Apps SDK 의 getUser/getMeeting 원본 값)이 열린다.
 
 ## 스크립트
 
 | 명령                              | 설명                      |
 | --------------------------------- | ------------------------- |
 | `npm run dev`                     | 개발 서버                 |
+| `npm run dev:tunnel`              | 개발 서버 + HTTPS 터널    |
 | `npm run build`                   | 타입 검사 + 프로덕션 빌드 |
 | `npm run lint` / `npm run format` | ESLint / Prettier         |
 | `npm test`                        | Vitest                    |

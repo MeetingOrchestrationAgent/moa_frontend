@@ -30,6 +30,18 @@ export const router = createBrowserRouter([
         lazy: () =>
           import('@/pages/embedded/WebexEntryPage').then((m) => ({ Component: m.WebexEntryPage })),
       },
+      // PoC 진단 화면 (X-01, X-02). 프로덕션 빌드에는 포함하지 않는다.
+      ...(import.meta.env.DEV
+        ? [
+            {
+              path: 'debug',
+              lazy: () =>
+                import('@/pages/embedded/WebexDebugPage').then((m) => ({
+                  Component: m.WebexDebugPage,
+                })),
+            },
+          ]
+        : []),
     ],
   },
   { path: '*', element: <NotFoundPage /> },
