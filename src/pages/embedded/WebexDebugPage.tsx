@@ -25,7 +25,24 @@ interface Diagnostics {
   space: Settled<Record<string, unknown>>;
 }
 
-const errorText = (e: unknown) => (e instanceof Error ? e.message : JSON.stringify(e));
+/** SDK 는 실패 시 숫자 코드로 reject 한다 (constants/error.js) */
+const SDK_ERROR_NAMES: Record<number, string> = {
+  1: 'GENERIC_ERROR',
+  2: 'INVALID_ARGUMENT',
+  5: 'BAD_CONTEXT',
+  6: 'NOT_SUPPORTED',
+  7: 'NOT_INITIALIZED',
+  8: 'ACCESS_DENIED',
+  9: 'TIMED_OUT',
+  10: 'RATE_LIMITED',
+};
+
+const errorText = (e: unknown): string => {
+  if (e instanceof Error) return e.message;
+  if (typeof e === 'number') return `SDK 에러 ${e} (${SDK_ERROR_NAMES[e] ?? '알 수 없음'})`;
+  if (e === undefined) return '코드 없음 (같은 요청이 이미 진행 중일 때 SDK 가 이렇게 실패한다)';
+  return JSON.stringify(e);
+};
 
 async function settle<T>(p: Promise<T>): Promise<Settled<T>> {
   try {
@@ -35,13 +52,30 @@ async function settle<T>(p: Promise<T>): Promise<Settled<T>> {
   }
 }
 
+/**
+ * SDK 는 같은 종류의 요청이 진행 중이면 두 번째 요청을 코드 없이 실패시킨다.
+ * 개발 모드 StrictMode 가 effect 를 두 번 돌리므로, 진행 중인 수집은 공유한다.
+ */
+let inflight: Promise<Diagnostics> | null = null;
+function collectShared(): Promise<Diagnostics> {
+  inflight ??= collect().finally(() => {
+    inflight = null;
+  });
+  return inflight;
+}
+
 async function collect(): Promise<Diagnostics> {
   const app = await getEmbeddedApp();
-  const [user, meeting, space] = await Promise.all([
+  const [userCall, meeting, space] = await Promise.all([
     settle(app.context.getUser()),
     settle(app.context.getMeeting()),
     settle(app.context.getSpace()),
   ]);
+  // Webex 클라이언트가 SDK 2.x 면 getUser() 는 NOT_SUPPORTED(6) 이고,
+  // 사용자 정보는 초기화 때 app.application.states.user 로 들어온다 (SDK 타입 문서의 현재 방식).
+  const stateUser = app.application.states.user;
+  const userFromState = !userCall.ok && stateUser != null;
+  const user = userFromState ? { ok: true as const, value: stateUser } : userCall;
 
   const rawToken = user.ok ? user.value.token : null;
   return {
@@ -54,6 +88,8 @@ async function collect(): Promise<Diagnostics> {
       theme: app.theme,
       language: app.language,
       isPrivateDataAvailable: app.isPrivateDataAvailable,
+      userSource: userFromState ? 'application.states.user' : 'context.getUser()',
+      getUserCall: userCall.ok ? 'ok' : userCall.error,
       isShared: app.isShared,
       capabilities: app.capabilities,
       userAgent: navigator.userAgent,
@@ -138,7 +174,7 @@ export function WebexDebugPage() {
 
   useEffect(() => {
     let alive = true;
-    collect().then(
+    collectShared().then(
       (data) => alive && setState({ status: 'ready', data }),
       (e: unknown) => alive && setState({ status: 'error', error: errorText(e) }),
     );

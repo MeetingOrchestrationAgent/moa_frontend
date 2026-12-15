@@ -41,14 +41,20 @@ const tunnel = spawn(BIN, ['tunnel', '--no-autoupdate', '--url', `http://${HOST}
   stdio: ['ignore', 'pipe', 'pipe'],
 });
 children.push(tunnel);
+const recent = []; // 비정상 종료 시 원인을 보여 주려고 최근 로그를 남겨 둔다
 tunnel.on('exit', (code) => {
   console.error(`[dev:tunnel] cloudflared 가 종료되었습니다 (code ${code}).`);
+  if (!process.env.TUNNEL_VERBOSE && recent.length) {
+    console.error('[dev:tunnel] cloudflared 마지막 로그:\n' + recent.join('\n'));
+  }
   stopAll(code ?? 1);
 });
 
 let announced = false;
 const onLog = (buf) => {
   const text = buf.toString();
+  for (const line of text.split(/\r?\n/)) if (line.trim()) recent.push(line);
+  if (recent.length > 20) recent.splice(0, recent.length - 20);
   if (process.env.TUNNEL_VERBOSE) process.stderr.write(text);
   const m = text.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/);
   if (m && !announced) {
