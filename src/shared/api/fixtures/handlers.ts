@@ -219,13 +219,14 @@ export const fixtureHandlers: FixtureHandler[] = [
       };
       const same = s.idempotency.get(key);
       if (same) return accepted({ interactionId: same });
-      if (m.meetingStatus === 'ENDED') {
-        return error(409, 'MEETING_ALREADY_ENDED', '종료된 회의입니다.');
+      const body = req.body as { channel?: string; questionText?: string } | undefined;
+      // 종료된 회의는 채팅만 받는다 (이슈 #17 결정. 명세는 종료 후 새 질문을 막는다)
+      if (m.meetingStatus === 'ENDED' && body?.channel !== 'CHAT') {
+        return error(409, 'MEETING_ALREADY_ENDED', '회의가 종료되어 음성 호출은 쓸 수 없습니다.');
       }
       if (m.activeInteraction && !isInteractionFinished(m.activeInteraction.status)) {
         return error(409, 'INTERACTION_IN_PROGRESS', '다른 질문에 답하는 중입니다.');
       }
-      const body = req.body as { channel?: string; questionText?: string } | undefined;
       if (body?.channel === 'CHAT') {
         if (!body.questionText?.trim()) {
           return error(400, 'INVALID_REQUEST', '질문을 입력해 주세요.');
@@ -312,6 +313,9 @@ export const fixtureHandlers: FixtureHandler[] = [
     respond: (req) => {
       const denied = requireAuth(req);
       if (denied) return denied;
+      if (req.scenario === 'transcript-deleted') {
+        return error(410, 'TRANSCRIPT_DELETED', '보관 기간이 지나 전사 원문이 삭제되었습니다.');
+      }
       const after = Number(req.query.get('afterSeq') ?? 0);
       const size = Number(req.query.get('size') ?? 100);
       const rest = live(req.scenario).transcripts.filter((t) => t.seq > after);
@@ -320,6 +324,16 @@ export const fixtureHandlers: FixtureHandler[] = [
         status: 200,
         body: { items, nextAfterSeq: rest.length > size ? items.at(-1)!.seq : null },
       };
+    },
+  },
+  // A17. 요약 상태와 최신 요약
+  {
+    method: 'GET',
+    path: '/v1/meetings/:meetingId/summary',
+    respond: (req) => {
+      const denied = requireAuth(req);
+      if (denied) return denied;
+      return { status: 200, body: live(req.scenario).summary };
     },
   },
   // A05. 음성 수집 동의 — 명세 표에 없어 이슈 #11 에서 정한 구조

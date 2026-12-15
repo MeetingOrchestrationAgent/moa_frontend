@@ -27,6 +27,7 @@ export const liveKeys = {
   interaction: (meetingId: string, interactionId: string) =>
     ['meetings', meetingId, 'interactions', interactionId] as const,
   participants: (meetingId: string) => ['meetings', meetingId, 'participants'] as const,
+  summary: (meetingId: string) => ['meetings', meetingId, 'summary'] as const,
 };
 
 const MAX_PAGES = 50;
@@ -50,12 +51,13 @@ export async function loadTranscriptsAfter(
 /**
  * 확정 전사 + 중간 전사. 처음에 A16 으로 채우고 그 뒤로는 W01 이벤트로만 고친다 (staleTime 무한).
  */
-export function useTranscripts(meetingId: string) {
+export function useTranscripts(meetingId: string, enabled = true) {
   return useQuery({
     queryKey: liveKeys.transcripts(meetingId),
     queryFn: async ({ signal }): Promise<TranscriptState> =>
       mergeSegments(emptyTranscript, await loadTranscriptsAfter(meetingId, 0, signal)),
     staleTime: Infinity,
+    enabled,
   });
 }
 
@@ -74,7 +76,7 @@ async function loadAll<T>(
 }
 
 /** A14. 이벤트가 상태를 고치고, 모르는 문답이나 끝난 문답이 생기면 다시 읽는다 */
-export function useInteractions(meetingId: string) {
+export function useInteractions(meetingId: string, { poll = false } = {}) {
   return useQuery({
     queryKey: liveKeys.interactions(meetingId),
     queryFn: async ({ signal }) =>
@@ -82,6 +84,9 @@ export function useInteractions(meetingId: string) {
         await loadAll((cursor) => listInteractions(meetingId, { cursor, size: 50 }, signal)),
       ),
     staleTime: Infinity,
+    // poll: 실시간 연결이 없는 화면(종료된 회의)은 끝나지 않은 답변이 있는 동안 2초마다 다시 읽는다
+    refetchInterval: (q) =>
+      poll && q.state.data?.some((i) => !isInteractionFinished(i.status)) ? 2000 : false,
   });
 }
 

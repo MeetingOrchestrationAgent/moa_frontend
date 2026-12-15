@@ -13,7 +13,12 @@ export const FIXTURE_SCENARIOS = {
   'agent-disconnected': '회의 관리자 · AI 미입장 (AI 입장 버튼)',
   answering: '참석자 · 내 채팅 질문에 답변 생성 중',
   'realtime-drop': '실시간 연결이 몇 초 뒤 한 번 끊김 (재연결 확인)',
-  ended: '연결된 회의가 이미 종료됨',
+  ended: '종료된 회의 · 요약 완료 (E-05, E-05a)',
+  'summary-pending': '종료된 회의 · 요약 생성 중 → 몇 초 뒤 완료',
+  'summary-failed': '종료된 회의 · 요약 생성 실패',
+  'summary-not-requested': '종료된 회의 · 요약 생성 전',
+  'summary-unformatted': '종료된 회의 · 양식이 맞지 않는 요약 글',
+  'transcript-deleted': '종료된 회의 · 보관 기간이 지나 전사 원문 삭제',
   'new-user': '처음 로그인한 사용자 · 약관 동의 전 → 회원가입',
   unregistered: '이 Webex 회의가 MOA 에 등록되지 않음 (A03 404)',
   forbidden: '프로젝트 멤버가 아님 (A03 403)',
@@ -23,6 +28,18 @@ export const FIXTURE_SCENARIOS = {
 } as const;
 
 export type FixtureScenario = keyof typeof FIXTURE_SCENARIOS;
+
+/** 종료된 회의 시나리오 (B-14) */
+export const ENDED_SCENARIOS: readonly FixtureScenario[] = [
+  'ended',
+  'summary-pending',
+  'summary-failed',
+  'summary-not-requested',
+  'summary-unformatted',
+  'transcript-deleted',
+];
+
+export const isEndedScenario = (s: FixtureScenario) => ENDED_SCENARIOS.includes(s);
 
 const STORAGE_KEY = 'moa.fixture';
 

@@ -11,7 +11,7 @@ import { useStickToBottom } from '../useStickToBottom';
 import styles from './TranscriptTab.module.css';
 import { gapLabel, searchSegments, splitByQuery } from './transcriptView';
 
-/** E-04 실시간 전사 기록 (B-12). 종료된 회의에서는 확정 전사만 보여 준다 */
+/** E-04 실시간 전사 기록 (B-12). 종료된 회의의 '전체 전사 기록'(B-14)은 확정 전사만 위에서부터 보여 준다 */
 export function TranscriptTab() {
   const { meeting } = useMeetingOutlet();
   const transcripts = useTranscripts(meeting.meetingId);
@@ -24,11 +24,13 @@ export function TranscriptTab() {
   const partials = searching ? [] : (transcripts.data?.partials ?? []);
   const shown = searchSegments(segments, deferred);
   const lastPartial = partials.at(-1);
+  const live = isMeetingLive(meeting);
+  // 종료된 회의의 전체 전사 기록은 처음부터 위에서 읽는다
   const { ref, atBottom, scrollToBottom } = useStickToBottom<HTMLDivElement>(
     searching ? 'search' : `${segments.length}:${partials.length}:${lastPartial?.text.length ?? 0}`,
+    live,
   );
 
-  const live = isMeetingLive(meeting);
   const searchBox = (
     <div className={styles.search}>
       <label htmlFor={`transcript-search-${meeting.meetingId}`} className={styles.srOnly}>
@@ -122,9 +124,9 @@ export function TranscriptTab() {
       top={searchBox}
       scrollRef={ref}
       label="전사 기록"
-      bottomAligned={!searching}
+      bottomAligned={live && !searching}
       listClassName={styles.list}
-      showJump={!atBottom && !searching && segments.length > 0}
+      showJump={live && !atBottom && !searching && segments.length > 0}
       onJump={scrollToBottom}
       jumpLabel="최신 발언 보기"
     >

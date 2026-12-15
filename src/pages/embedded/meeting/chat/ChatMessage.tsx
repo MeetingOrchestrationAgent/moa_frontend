@@ -1,12 +1,17 @@
-import type { Interaction, Participant } from '@/shared/model';
+import { Link } from 'react-router';
+import { paths } from '@/app/paths';
+import type { Evidence, Interaction, Participant, TranscriptSegment } from '@/shared/model';
 import { cx, Dots, MoaMark } from '@/shared/ui';
-import { participantName, useInteractionDetail } from '../live/liveQueries';
+import { participantName, useInteractionDetail, useTranscripts } from '../live/liveQueries';
 import { formatTime } from '../meetingStatus';
 import { ANSWER_STATUS_LABEL, EVIDENCE_LABEL, isAnswerInProgress, urlHost } from './chatRules';
 import styles from './ChatMessage.module.css';
+import { findEvidenceSegment, hasTranscriptEvidence } from './evidenceView';
 
 export interface ChatMessageProps {
   meetingId: string;
+  /** 근거 원문 머리 "3차 스프린트 계획 회의 · 14:34" */
+  meetingTitle: string;
   interaction: Interaction;
   participants: Map<string, Participant> | undefined;
   myParticipantId: string;
@@ -15,6 +20,7 @@ export interface ChatMessageProps {
 /** 문답 한 건: 오른쪽 질문 말풍선 + 왼쪽 MOA 답변 (E-03) */
 export function ChatMessage({
   meetingId,
+  meetingTitle,
   interaction: i,
   participants,
   myParticipantId,
@@ -48,12 +54,24 @@ export function ChatMessage({
           </p>
         )}
       </div>
-      <Answer meetingId={meetingId} interaction={i} />
+      <Answer
+        meetingId={meetingId}
+        meetingTitle={meetingTitle}
+        interaction={i}
+        participants={participants}
+      />
     </article>
   );
 }
 
-function Answer({ meetingId, interaction: i }: { meetingId: string; interaction: Interaction }) {
+interface AnswerProps {
+  meetingId: string;
+  meetingTitle: string;
+  interaction: Interaction;
+  participants: Map<string, Participant> | undefined;
+}
+
+function Answer({ meetingId, meetingTitle, interaction: i, participants }: AnswerProps) {
   const progress = ANSWER_STATUS_LABEL[i.status];
   const when = i.responseEndedAt ?? i.responseStartedAt;
   const meta = progress ?? (when ? formatTime(when) : null);
@@ -68,7 +86,12 @@ function Answer({ meetingId, interaction: i }: { meetingId: string; interaction:
       {i.status === 'COMPLETED' && i.answerText && (
         <>
           <p className={styles.answerText}>{i.answerText}</p>
-          <EvidenceList meetingId={meetingId} interaction={i} />
+          <EvidenceList
+            meetingId={meetingId}
+            meetingTitle={meetingTitle}
+            interaction={i}
+            participants={participants}
+          />
         </>
       )}
       {i.status === 'CANCELED' && (
@@ -84,54 +107,107 @@ function Answer({ meetingId, interaction: i }: { meetingId: string; interaction:
   );
 }
 
-/** A15 근거. 명세 Evidence 필드(출처 종류·URL·사용 가능 여부)만 보여 준다 */
-function EvidenceList({ meetingId, interaction }: { meetingId: string; interaction: Interaction }) {
+/**
+ * A15 근거. 같은 회의의 전사 근거는 불러온 전사에서 원문·화자·시각을 찾아 보여 주고 (이슈 #17),
+ * 찾지 못하면 명세 Evidence 필드(출처 종류·URL·사용 가능 여부)만 보여 준다.
+ */
+function EvidenceList({ meetingId, meetingTitle, interaction, participants }: AnswerProps) {
   const detail = useInteractionDetail(meetingId, interaction);
+  const evidence = detail.data?.evidence ?? [];
+  const transcripts = useTranscripts(meetingId, hasTranscriptEvidence(evidence));
   if (detail.isError) {
     return <p className={styles.note}>근거를 불러오지 못했습니다.</p>;
   }
-  const evidence = detail.data?.evidence ?? [];
   if (evidence.length === 0) return null;
+  const segments = transcripts.data?.segments;
 
   return (
     <div className={styles.evidence}>
       <span className={styles.evidenceHead}>근거 {evidence.length}</span>
       <ol className={styles.evidenceList}>
         {evidence.map((e, n) => {
-          const host = e.sourceUrl ? urlHost(e.sourceUrl) : null;
-          const body = (
-            <>
-              <span className={styles.num} aria-hidden="true">
-                {n + 1}
-              </span>
-              <span className={styles.source}>
-                <span className={styles.sourceType}>{EVIDENCE_LABEL[e.sourceType]}</span>
-                {!e.available ? (
-                  <span className={styles.unavailable}>원문이 삭제되었습니다</span>
-                ) : (
-                  host && <span className={styles.sourceUrl}>{host}</span>
-                )}
-              </span>
-            </>
-          );
+          const segment = findEvidenceSegment(e, segments);
           return (
             <li key={e.evidenceId}>
-              {e.available && e.sourceUrl ? (
-                <a
+              {segment ? (
+                <Link
                   className={styles.evidenceRow}
-                  href={e.sourceUrl}
-                  target="_blank"
-                  rel="noreferrer"
+                  to={paths.embedded.meetingTranscript(meetingId)}
                 >
-                  {body}
-                </a>
+                  <Num n={n + 1} />
+                  <QuoteSource
+                    segment={segment}
+                    meetingTitle={meetingTitle}
+                    participants={participants}
+                  />
+                </Link>
               ) : (
-                <span className={styles.evidenceRow}>{body}</span>
+                <SourceRow evidence={e} n={n + 1} />
               )}
             </li>
           );
         })}
       </ol>
     </div>
+  );
+}
+
+function Num({ n }: { n: number }) {
+  return (
+    <span className={styles.num} aria-hidden="true">
+      {n}
+    </span>
+  );
+}
+
+/** "3차 스프린트 계획 회의 · 14:34" / 이서연 “발언” (E-05a) */
+function QuoteSource({
+  segment: s,
+  meetingTitle,
+  participants,
+}: {
+  segment: TranscriptSegment;
+  meetingTitle: string;
+  participants: Map<string, Participant> | undefined;
+}) {
+  const speaker =
+    s.speakerStatus === 'IDENTIFIED'
+      ? (participantName(participants, s.speakerParticipantId) ?? '참석자')
+      : '미확인 화자';
+  return (
+    <span className={styles.quoteSource}>
+      <span className={styles.quoteMeta}>
+        {meetingTitle} · {formatTime(s.startedAt)}
+      </span>
+      <span className={styles.quote}>
+        <span className={styles.speaker}>{speaker}</span>{' '}
+        <q className={styles.quoteText}>{s.text}</q>
+      </span>
+    </span>
+  );
+}
+
+/** 원문을 찾지 못한 근거: 출처 종류 · 링크 또는 삭제 안내 */
+function SourceRow({ evidence: e, n }: { evidence: Evidence; n: number }) {
+  const host = e.sourceUrl ? urlHost(e.sourceUrl) : null;
+  const body = (
+    <>
+      <Num n={n} />
+      <span className={styles.source}>
+        <span className={styles.sourceType}>{EVIDENCE_LABEL[e.sourceType]}</span>
+        {!e.available ? (
+          <span className={styles.unavailable}>원문이 삭제되었습니다</span>
+        ) : (
+          host && <span className={styles.sourceUrl}>{host}</span>
+        )}
+      </span>
+    </>
+  );
+  return e.available && e.sourceUrl ? (
+    <a className={styles.evidenceRow} href={e.sourceUrl} target="_blank" rel="noreferrer">
+      {body}
+    </a>
+  ) : (
+    <span className={styles.evidenceRow}>{body}</span>
   );
 }

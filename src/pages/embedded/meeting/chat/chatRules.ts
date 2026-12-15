@@ -33,6 +33,11 @@ export function chatBlockReason(m: MeetingState): string | null {
   return null;
 }
 
+/** E-05a 안내. 종료된 회의는 채팅만 받는다 (이슈 #17 결정) */
+export const ENDED_HINT =
+  '회의가 종료되어 음성 호출은 쓸 수 없습니다. 이 회의와 프로젝트의 이전 회의를 바탕으로 답변합니다.';
+export const ENDED_BUSY = '이전 질문에 답하는 중입니다. 답변이 끝나면 보낼 수 있습니다.';
+
 /** 답변 중단(A13): 질문자 본인 또는 회의 관리자, 아직 끝나지 않은 문답 */
 export function canCancel(
   m: MeetingState,
