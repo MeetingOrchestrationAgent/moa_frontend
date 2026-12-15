@@ -1,5 +1,5 @@
 import type { Meeting, MeetingDetail, Project, User } from '@/shared/model';
-import type { FixtureScenario } from './scenario';
+import { isEndedScenario, type FixtureScenario } from './scenario';
 
 /** 화면 속 사람·회의는 디자인(design/embedded)의 가짜 예시다. */
 export const fixtureUser: User = {
@@ -50,6 +50,17 @@ const base: MeetingDetail = {
 export function fixtureMeetingDetail(scenario: FixtureScenario, now = Date.now()): MeetingDetail {
   const startedAt = new Date(now - (35 * 60 + 2) * 1000).toISOString();
   const d: MeetingDetail = { ...base, startedAt };
+  if (isEndedScenario(scenario)) {
+    return {
+      ...d,
+      meetingStatus: 'ENDED',
+      agentStatus: 'DISCONNECTED',
+      collectionStatus: 'STOPPED',
+      startedAt: '2026-11-26T05:00:00Z',
+      endedAt: '2026-11-26T06:10:00Z',
+      rawTranscriptDeleteAt: '2026-12-26T06:10:00Z',
+    };
+  }
   switch (scenario) {
     case 'host':
       return { ...d, myRole: 'HOST', collectionStatus: 'STOPPED' };
@@ -72,16 +83,6 @@ export function fixtureMeetingDetail(scenario: FixtureScenario, now = Date.now()
       return { ...d, activeInteraction: { interactionId: '502', status: 'GENERATING' } };
     case 'agent-failed':
       return { ...d, agentStatus: 'FAILED', collectionStatus: 'STOPPED' };
-    case 'ended':
-      return {
-        ...d,
-        meetingStatus: 'ENDED',
-        agentStatus: 'DISCONNECTED',
-        collectionStatus: 'STOPPED',
-        startedAt: '2026-11-26T05:00:00Z',
-        endedAt: '2026-11-26T06:10:00Z',
-        rawTranscriptDeleteAt: '2026-12-26T06:10:00Z',
-      };
     default:
       return d;
   }

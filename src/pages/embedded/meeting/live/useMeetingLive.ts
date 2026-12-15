@@ -35,13 +35,14 @@ function transport() {
 const isFatal = (e: unknown) => isApiError(e) && [401, 403, 404].includes(e.status);
 
 /**
- * W01 연결. 진행 중인 회의(ACTIVE·REGISTERED)에서만 연다.
+ * W01 연결. 종료되지 않은 회의(REGISTERED·ACTIVE·ENDING)에서 연다.
  * 이벤트를 React Query 캐시(회의 상세·전사·문답)에 반영하고, 다시 연결되면 놓친 변경을 다시 읽는다.
  */
 export function useMeetingLive(meeting: MeetingDetail): ConnectionState | null {
   const qc = useQueryClient();
   const { meetingId } = meeting;
-  const enabled = meeting.meetingStatus === 'ACTIVE' || meeting.meetingStatus === 'REGISTERED';
+  // 종료 처리 중(ENDING)까지 연다. 종료된 회의(ENDED)는 화면이 다시 읽어서 확인한다 (요약·종료 후 채팅)
+  const enabled = meeting.meetingStatus !== 'ENDED';
   const [state, setState] = useState<ConnectionState | null>(null);
 
   useEffect(() => {
@@ -93,7 +94,7 @@ export function useMeetingLive(meeting: MeetingDetail): ConnectionState | null {
           void qc.invalidateQueries({ queryKey: liveKeys.participants(meetingId) });
           break;
         case 'SUMMARY_STATUS_CHANGED':
-          // 회의 후 요약 화면(B-14)에서 쓴다
+          void qc.invalidateQueries({ queryKey: liveKeys.summary(meetingId) });
           break;
       }
     };

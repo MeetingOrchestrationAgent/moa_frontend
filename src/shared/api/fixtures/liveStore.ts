@@ -8,6 +8,7 @@ import type {
   AgentStatus,
   InteractionDetail,
   InteractionStatus,
+  SummaryResponse,
   TranscriptSegment,
 } from '@/shared/model';
 import { isInteractionFinished } from '@/shared/model';
@@ -22,13 +23,22 @@ import {
   VOICE_ANSWER,
   VOICE_QUESTION,
 } from './liveData';
+import {
+  endedInteractions,
+  endedTranscripts,
+  initialSummary,
+  readySummary,
+  SUMMARY_TEXT,
+} from './endedData';
 import { readFixtureMeeting, updateFixtureMeeting } from './meetingStore';
-import { getFixtureScenario, type FixtureScenario } from './scenario';
+import { getFixtureScenario, isEndedScenario, type FixtureScenario } from './scenario';
 
 interface LiveState {
   scenario: FixtureScenario;
   transcripts: TranscriptSegment[];
   interactions: InteractionDetail[];
+  /** A17 요약 상태 */
+  summary: SummaryResponse;
   /** Idempotency-Key → interactionId */
   idempotency: Map<string, string>;
   nextInteractionId: number;
@@ -47,15 +57,28 @@ export function live(scenario: FixtureScenario = getFixtureScenario()): LiveStat
     for (const t of timers) clearTimeout(t);
     timers.clear();
     const now = Date.now();
+    const ended = isEndedScenario(scenario);
     state = {
       scenario,
-      transcripts: initialTranscripts(scenario, now),
-      interactions: initialInteractions(scenario, now),
+      transcripts: ended ? endedTranscripts() : initialTranscripts(scenario, now),
+      interactions: ended ? endedInteractions(scenario) : initialInteractions(scenario, now),
+      summary: initialSummary(scenario),
       idempotency: new Map(),
-      nextInteractionId: 600,
+      nextInteractionId: 800,
       nextLine: 0,
       resumed: false,
     };
+    if (scenario === 'summary-pending') {
+      // 요약 생성 중 → 몇 초 뒤 완료. SUMMARY_STATUS_CHANGED 를 보낸다
+      later(6000, () => {
+        const s = live();
+        s.summary = readySummary(SUMMARY_TEXT);
+        emit('SUMMARY_STATUS_CHANGED', {
+          status: 'READY',
+          summaryId: s.summary.summary!.summaryId,
+        });
+      });
+    }
   }
   return state;
 }

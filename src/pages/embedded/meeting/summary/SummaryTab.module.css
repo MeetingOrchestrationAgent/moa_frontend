@@ -1,0 +1,108 @@
+/* E-05 회의 요약 */
+.body {
+  gap: var(--moa-space-16);
+  padding-bottom: var(--moa-space-16);
+  font-size: var(--moa-font-size-md);
+}
+
+.people {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  column-gap: var(--moa-space-12);
+  font-size: var(--moa-font-size-sm);
+}
+
+.people dt {
+  color: var(--moa-color-text-subtle);
+  padding-top: 3px;
+}
+
+.people dd {
+  margin: 0;
+}
+
+.chips {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--moa-space-6);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--moa-space-8);
+  padding-top: var(--moa-space-16);
+  border-top: 1px solid var(--moa-color-border);
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--moa-font-size-base);
+  font-weight: var(--moa-font-weight-semibold);
+}
+
+.paragraph {
+  margin: 0;
+  line-height: 1.65;
+  color: var(--moa-color-text-body);
+  white-space: pre-line;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  color: var(--moa-color-text-body);
+  line-height: var(--moa-line-height-base);
+  word-break: keep-all;
+}
+
+.actions {
+  margin: calc(var(--moa-space-4) * -1) 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.action {
+  display: flex;
+  flex-direction: column;
+  gap: var(--moa-space-2);
+  padding: 9px 0;
+  border-bottom: 1px solid var(--moa-color-divider);
+  word-break: keep-all;
+}
+
+.action:last-child {
+  border-bottom: 0;
+}
+
+.actionMeta {
+  font-size: var(--moa-font-size-sm);
+  color: var(--moa-color-text-muted);
+}
+
+.undecided,
+.none {
+  color: var(--moa-color-text-subtle);
+}
+
+.none {
+  margin: 0;
+}
+
+.code {
+  display: block;
+  margin-top: var(--moa-space-4);
+  font-size: var(--moa-font-size-sm);
+  color: var(--moa-color-text-subtle);
+}

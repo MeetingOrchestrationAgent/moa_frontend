@@ -55,9 +55,17 @@ export function StateView({
           <span />
           <span />
         </span>
-        <span className={description ? styles.description : styles.srOnly}>
-          {description ?? heading}
-        </span>
+        {title && description ? (
+          // 제목을 준 로딩(예: 요약 생성 중)은 제목과 설명을 함께 보여 준다
+          <div className={styles.text}>
+            <h2 className={styles.title}>{title}</h2>
+            <p className={styles.description}>{description}</p>
+          </div>
+        ) : (
+          <span className={description ? styles.description : styles.srOnly}>
+            {description ?? heading}
+          </span>
+        )}
       </div>
     );
   }
