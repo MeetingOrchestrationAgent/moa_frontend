@@ -4,7 +4,6 @@
  * 명세에 아직 없는 조작(음성 전달, 퇴장, 이벤트 스트림)은 /v1/dev/ 아래에 둔다.
  */
 import { api } from '@/shared/api';
-import { env } from '@/shared/config/env';
 
 export type AgentStatus =
   'DISCONNECTED' | 'CONNECTING' | 'LOBBY' | 'CONNECTED' | 'RECONNECTING' | 'FAILED';
@@ -156,7 +155,13 @@ export const botApi = {
   /** 개발용 (A09 중 LEAVE) */
   leaveAgent: (meetingId: string) =>
     api.post(`/v1/dev/meetings/${encodeURIComponent(meetingId)}/agent/leave`),
-  /** 개발용 이벤트 스트림 (W01 대역) */
-  eventsUrl: (meetingId: string) =>
-    `${env.apiBaseUrl.replace(/\/+$/, '')}/v1/dev/meetings/${encodeURIComponent(meetingId)}/events`,
+  /**
+   * 개발용 이벤트 폴링 (W01 대역). Cloudflare 임시 터널이 SSE 를 전달하지 않아 폴링을 쓴다.
+   * after 를 빼면 SNAPSHOT 과 현재 커서를 받는다.
+   */
+  pollEvents: (meetingId: string, after: number | null) =>
+    api.get<{ events: DevEvent[]; cursor: number }>(
+      `/v1/dev/meetings/${encodeURIComponent(meetingId)}/events/poll`,
+      after == null ? {} : { query: { after: String(after) } },
+    ),
 };

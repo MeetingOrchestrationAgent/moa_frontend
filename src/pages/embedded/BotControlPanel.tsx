@@ -35,20 +35,29 @@ export function BotControlPanel({ webexMeetingId }: { webexMeetingId: string | n
   const [error, setError] = useState('');
   const [streamOk, setStreamOk] = useState(false);
 
-  // A03 결과가 생기면 이벤트 스트림을 연다
+  // A03 결과가 생기면 1초마다 이벤트를 가져온다
   useEffect(() => {
     if (!meeting) return;
-    const source = new EventSource(botApi.eventsUrl(meeting.meetingId));
-    source.onopen = () => setStreamOk(true);
-    source.onerror = () => setStreamOk(false); // EventSource 가 알아서 다시 연결한다
-    source.onmessage = (m) => {
+    let cursor: number | null = null;
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const tick = async () => {
       try {
-        dispatch({ type: 'event', event: JSON.parse(m.data) as DevEvent });
+        const { events, cursor: next } = await botApi.pollEvents(meeting.meetingId, cursor);
+        if (stopped) return;
+        cursor = next;
+        for (const event of events) dispatch({ type: 'event', event });
+        setStreamOk(true);
       } catch {
-        /* 형식이 다른 메시지는 무시 */
+        if (!stopped) setStreamOk(false);
       }
+      if (!stopped) timer = setTimeout(tick, 1000);
     };
-    return () => source.close();
+    void tick();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
   }, [meeting]);
 
   const run = async (task: () => Promise<unknown>) => {
