@@ -1,0 +1,114 @@
+/* 디자인에 없는 상태(로딩·빈 목록·오류·권한 없음)를 E-06a·E-01b 의 원형 아이콘 + 제목 + 설명 모양으로 맞춘다 */
+.state {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--moa-space-12);
+  padding: var(--moa-space-32) var(--moa-space-12);
+  text-align: center;
+}
+
+.compact {
+  flex: none;
+  padding: var(--moa-space-24) 0;
+}
+
+.icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--moa-color-border);
+  background: var(--moa-color-elevated);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--moa-color-text-muted);
+}
+
+.danger {
+  color: var(--moa-color-danger-text);
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--moa-space-4);
+  max-width: 320px;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--moa-font-size-xl);
+  font-weight: var(--moa-font-weight-semibold);
+  letter-spacing: var(--moa-letter-spacing-tight);
+}
+
+.description {
+  margin: 0;
+  font-size: var(--moa-font-size-md);
+  color: var(--moa-color-text-muted);
+}
+
+.meta {
+  font-size: var(--moa-font-size-sm);
+  color: var(--moa-color-text-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--moa-space-8);
+  margin-top: var(--moa-space-4);
+}
+
+/* 로딩: E-06a '수락 대기 중' 점 세 개 */
+.dots {
+  display: flex;
+  gap: 3px;
+  height: 44px;
+  align-items: center;
+}
+
+.dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--moa-color-text);
+  animation: moa-pulse 1.2s ease-in-out infinite;
+}
+.dots span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.dots span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes moa-pulse {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dots span {
+    animation: none;
+    opacity: 0.6;
+  }
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

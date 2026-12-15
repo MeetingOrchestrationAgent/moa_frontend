@@ -1,0 +1,75 @@
+/* MOA 로고: 흰 사각형 안의 막대 세 개 (음성 파형) */
+.mark {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--moa-color-white);
+}
+
+.bar {
+  display: block;
+  background: var(--moa-color-on-white);
+  border-radius: 1px;
+}
+
+/* 18px: AI 채팅 머리글 */
+.sm {
+  width: 18px;
+  height: 18px;
+  gap: 1.6px;
+  border-radius: var(--moa-radius-xs);
+}
+.sm .bar {
+  width: 1.6px;
+}
+.sm .bar:nth-child(1) {
+  height: 5px;
+}
+.sm .bar:nth-child(2) {
+  height: 9px;
+}
+.sm .bar:nth-child(3) {
+  height: 7px;
+}
+
+/* 24px: 로고 헤더, 가입 완료 */
+.md {
+  width: 24px;
+  height: 24px;
+  gap: 2.2px;
+  border-radius: var(--moa-radius-sm);
+}
+.md .bar {
+  width: 2.2px;
+}
+.md .bar:nth-child(1) {
+  height: 7px;
+}
+.md .bar:nth-child(2) {
+  height: 12px;
+}
+.md .bar:nth-child(3) {
+  height: 9px;
+}
+
+/* 18px 원형: 참가자 칩·전사 화자 자리 */
+.round {
+  width: 18px;
+  height: 18px;
+  gap: 1.5px;
+  border-radius: 50%;
+}
+.round .bar {
+  width: 1.5px;
+  border-radius: 0;
+}
+.round .bar:nth-child(1) {
+  height: 4px;
+}
+.round .bar:nth-child(2) {
+  height: 8px;
+}
+.round .bar:nth-child(3) {
+  height: 6px;
+}

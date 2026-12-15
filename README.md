@@ -21,6 +21,15 @@ Webex 앱 등록과 PoC(X-01~X-03) 진행 순서는 [docs/webex-dev-setup.md](do
 
 개발 모드에서만 `/embedded/webex/debug` 진단 화면(Embedded Apps SDK 의 getUser/getMeeting 원본 값)이 열린다.
 
+### 백엔드 없이 임베디드 화면 보기 (가짜 응답)
+
+백엔드(Spring)가 없는 동안 dev 모드는 `src/shared/api/fixtures` 의 가짜 응답과 가짜 Webex 회의 정보를 쓴다.
+실제 서버나 fake-backend 에 붙이려면 `.env.local` 에 `VITE_API_FIXTURES=0`. 프로덕션 빌드에는 들어가지 않는다.
+
+- `/embedded/webex?fixture=<시나리오>` 로 진입 분기를 바꿔 본다: `member`(기본), `ended`, `unregistered`, `forbidden`, `expired`, `server-error`, `outside`
+- `/embedded/webex/dev/ui` 공통 컴포넌트 견본과 시나리오 목록 (디자인 `design/embedded` 와 나란히 비교용)
+- Webex 로그인(U01)은 기본이 패널 안 302 이동이다. 패널에서 인가 화면이 막히면 `VITE_LOGIN_MODE=popup` 으로 새 창 로그인을 쓴다.
+
 ## 스크립트
 
 | 명령                              | 설명                      |
@@ -36,12 +45,16 @@ Webex 앱 등록과 PoC(X-01~X-03) 진행 순서는 [docs/webex-dev-setup.md](do
 ```
 src/
   app/           라우터, 경로 상수, 전역 Provider(React Query)
-  layouts/       WebLayout, EmbeddedLayout
+  layouts/       WebLayout, EmbeddedAppLayout(임베디드 다크 테마), EmbeddedLayout(진단 화면)
   pages/web/     웹 화면
   pages/embedded/ Webex 임베디드 화면
-  shared/api/    API 클라이언트, 공통 타입(오류·커서 페이징)
+  pages/auth/    로그인 콜백 복귀(/auth/complete)
+  shared/api/    API 클라이언트, 공통 타입(오류·커서 페이징), endpoints(명세 API 함수), fixtures(dev 가짜 응답)
+  shared/auth/   토큰 보관, Webex 로그인 시작
+  shared/ui/     임베디드 공통 컴포넌트 (헤더·탭·버튼·아바타·상태 화면)
+  shared/webex/  Embedded Apps SDK 연결, 회의·사용자 정보
   shared/config/ 환경값
-  styles/        전역 스타일
+  styles/        전역 스타일, 디자인 토큰(tokens.css)
 ```
 
 ## API 규칙 (C-05)
@@ -49,5 +62,6 @@ src/
 - 오류는 `{ code, message, requestId }` → `ApiError` 로 던진다. 네트워크 실패는 `NETWORK_ERROR`.
 - 커서 페이징은 `CursorPage<T> = { items, nextCursor }`.
 - 서버 ID 는 bigint 를 문자열로 받으므로 `Id = string` 으로만 다룬다. `Number()` 변환 금지.
+- 로그인 토큰이 있으면 `Authorization: Bearer` 헤더를 보낸다.
 - dev 모드에서 `VITE_DEV_USER` 가 있으면 `X-Dev-User` 헤더를 보낸다 (C-06 인증 스텁).
 - `VITE_` 로 시작하는 값은 번들에 포함되므로 비밀값을 두지 않는다.

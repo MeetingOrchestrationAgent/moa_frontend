@@ -1,0 +1,193 @@
+/* E-01 MOA 시작하기 */
+.page {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--moa-space-40);
+  padding: var(--moa-space-24) var(--moa-space-32);
+}
+
+/* orb: 흐린 빛 + 테두리 원 + 도는 색 덩어리 */
+.orbWrap {
+  position: relative;
+  width: 208px;
+  height: 208px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.glow {
+  position: absolute;
+  inset: 24px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(35, 80, 230, 0.35) 0%,
+    rgba(22, 180, 214, 0.12) 45%,
+    rgba(10, 10, 10, 0) 70%
+  );
+  filter: blur(24px);
+}
+
+.ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.orb {
+  position: relative;
+  width: 152px;
+  height: 152px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--moa-color-brand-deep);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.1),
+    0 12px 40px rgba(0, 0, 0, 0.5);
+  animation: moa-breathe 6s ease-in-out infinite;
+}
+
+.orbit {
+  position: absolute;
+  inset: 0;
+  animation: moa-orbit linear infinite;
+}
+.o1 {
+  animation-duration: 14s;
+}
+.o2 {
+  animation-duration: 19s;
+  animation-direction: reverse;
+}
+.o3 {
+  animation-duration: 24s;
+}
+
+.blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(22px);
+  opacity: 0.9;
+}
+.blobBlue {
+  width: 96px;
+  height: 96px;
+  left: 6px;
+  top: 10px;
+  background: var(--moa-color-brand-blue);
+}
+.blobCyan {
+  width: 84px;
+  height: 84px;
+  right: 4px;
+  top: 34px;
+  background: var(--moa-color-brand-cyan);
+}
+.blobGreen {
+  width: 72px;
+  height: 72px;
+  left: 40px;
+  bottom: 2px;
+  background: var(--moa-color-brand-green);
+  opacity: 0.75;
+}
+
+.shine {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 52%),
+    radial-gradient(circle at 50% 120%, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0) 60%);
+}
+
+@keyframes moa-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.025);
+  }
+}
+
+@keyframes moa-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orb,
+  .orbit {
+    animation: none;
+  }
+}
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--moa-space-6);
+  text-align: center;
+}
+
+.tagline {
+  margin: 0;
+  font-size: var(--moa-font-size-lg);
+  color: var(--moa-color-text-muted);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--moa-font-size-display);
+  font-weight: var(--moa-font-weight-bold);
+  letter-spacing: var(--moa-letter-spacing-tight);
+  line-height: var(--moa-line-height-tight);
+}
+
+.actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--moa-space-12);
+}
+
+.notice {
+  margin: 0;
+  font-size: var(--moa-font-size-sm);
+  color: var(--moa-color-text-muted);
+  text-align: center;
+}
+
+.error {
+  color: var(--moa-color-danger-text);
+}
+
+.footer {
+  flex: none;
+  margin: 0;
+  padding: 0 var(--moa-space-32) var(--moa-space-24);
+  text-align: center;
+  font-size: var(--moa-font-size-sm);
+  color: var(--moa-color-text-subtle);
+}
+
+.footer a {
+  color: var(--moa-color-text-muted);
+}
+.footer a:hover {
+  color: var(--moa-color-white);
+}

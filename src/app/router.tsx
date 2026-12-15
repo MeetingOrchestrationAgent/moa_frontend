@@ -1,9 +1,105 @@
-import { createBrowserRouter } from 'react-router';
+import { createBrowserRouter, type RouteObject } from 'react-router';
+import { EmbeddedAppLayout, EmbeddedHydrateFallback } from '@/layouts/EmbeddedAppLayout';
 import { EmbeddedLayout } from '@/layouts/EmbeddedLayout';
 import { WebLayout } from '@/layouts/WebLayout';
+import { EmbeddedRouteErrorPage } from '@/pages/embedded/EmbeddedRouteErrorPage';
+import type { PlaceholderHandle } from '@/pages/embedded/placeholder';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { RouteErrorPage } from '@/pages/RouteErrorPage';
 import { paths } from './paths';
+
+const placeholder = (path: string, handle: PlaceholderHandle): RouteObject => ({
+  path,
+  handle,
+  lazy: () =>
+    import('@/pages/embedded/PlaceholderPage').then((m) => ({ Component: m.PlaceholderPage })),
+});
+
+/** 임베디드 앱 화면. 구현 전 화면은 담당 WBS 를 적은 빈 페이지로 연결해 둔다. */
+const embeddedScreens: RouteObject[] = [
+  {
+    index: true,
+    lazy: () =>
+      import('@/pages/embedded/WebexEntryPage').then((m) => ({ Component: m.WebexEntryPage })),
+  },
+  {
+    path: 'login',
+    lazy: () => import('@/pages/embedded/LoginPage').then((m) => ({ Component: m.LoginPage })),
+  },
+  placeholder('signup/consent', {
+    code: 'E-01a',
+    title: '약관 동의',
+    task: 'B-13',
+    header: 'back',
+  }),
+  placeholder('signup/done', {
+    code: 'E-01b',
+    title: '회원가입 완료',
+    task: 'B-13',
+    header: 'back',
+  }),
+  placeholder('projects', { code: 'E-02', title: '프로젝트', task: 'B-15', header: 'app' }),
+  placeholder('projects/:projectId', {
+    code: 'E-02b',
+    title: '프로젝트 상세',
+    task: 'B-15',
+    header: 'back',
+  }),
+  placeholder('projects/:projectId/members', {
+    code: 'E-02c',
+    title: '프로젝트 멤버',
+    task: 'B-15',
+    header: 'back',
+  }),
+  placeholder('projects/:projectId/settings', {
+    code: 'E-02d',
+    title: '프로젝트 설정',
+    task: 'B-15',
+    header: 'back',
+  }),
+  placeholder('projects/:projectId/join', {
+    code: 'E-06',
+    title: '프로젝트 참여 요청',
+    task: 'B-16',
+    header: 'app',
+  }),
+  placeholder('meetings/:meetingId/chat', {
+    code: 'E-03',
+    title: 'AI 채팅',
+    task: 'B-12',
+    header: 'back',
+  }),
+  placeholder('meetings/:meetingId/transcript', {
+    code: 'E-04',
+    title: '실시간 전사 기록',
+    task: 'B-12',
+    header: 'back',
+  }),
+  placeholder('meetings/:meetingId/summary', {
+    code: 'E-05',
+    title: '회의 요약',
+    task: 'B-14',
+    header: 'back',
+  }),
+  placeholder('notifications', { code: 'E-07', title: '알림', task: 'B-16', header: 'back' }),
+  // 공통 컴포넌트 견본 (디자인과 나란히 비교용). 프로덕션 빌드에는 포함하지 않는다.
+  ...(import.meta.env.DEV
+    ? [
+        {
+          path: 'dev/ui',
+          lazy: () =>
+            import('@/pages/embedded/dev/DevUiPage').then((m) => ({ Component: m.DevUiPage })),
+        },
+      ]
+    : []),
+  {
+    path: '*',
+    lazy: () =>
+      import('@/pages/embedded/EmbeddedNotFoundPage').then((m) => ({
+        Component: m.EmbeddedNotFoundPage,
+      })),
+  },
+];
 
 /**
  * 웹과 Webex 임베디드 앱이 한 빌드를 공유한다.
@@ -20,29 +116,40 @@ export const router = createBrowserRouter([
       },
     ],
   },
+  // U02 콜백 복귀 (#loginTicket). 웹·임베디드 공용
+  {
+    path: paths.authComplete,
+    hydrateFallbackElement: <EmbeddedHydrateFallback />,
+    errorElement: <RouteErrorPage />,
+    lazy: () =>
+      import('@/pages/auth/AuthCompletePage').then((m) => ({ Component: m.AuthCompletePage })),
+  },
   {
     path: paths.embeddedWebex,
-    element: <EmbeddedLayout />,
+    element: <EmbeddedAppLayout />,
+    hydrateFallbackElement: <EmbeddedHydrateFallback />,
     errorElement: <RouteErrorPage />,
-    children: [
-      {
-        index: true,
-        lazy: () =>
-          import('@/pages/embedded/WebexEntryPage').then((m) => ({ Component: m.WebexEntryPage })),
-      },
-      // PoC 진단 화면 (X-01, X-02). 프로덕션 빌드에는 포함하지 않는다.
-      ...(import.meta.env.DEV
-        ? [
+    // 화면 오류는 다크 레이아웃 안에서 보여 준다
+    children: [{ errorElement: <EmbeddedRouteErrorPage />, children: embeddedScreens }],
+  },
+  // PoC 진단 화면 (X-01, X-02). 기존 레이아웃 그대로. 프로덕션 빌드에는 포함하지 않는다.
+  ...(import.meta.env.DEV
+    ? [
+        {
+          path: paths.embeddedWebexDebug,
+          element: <EmbeddedLayout />,
+          errorElement: <RouteErrorPage />,
+          children: [
             {
-              path: 'debug',
+              index: true,
               lazy: () =>
                 import('@/pages/embedded/WebexDebugPage').then((m) => ({
                   Component: m.WebexDebugPage,
                 })),
             },
-          ]
-        : []),
-    ],
-  },
+          ],
+        },
+      ]
+    : []),
   { path: '*', element: <NotFoundPage /> },
 ]);
