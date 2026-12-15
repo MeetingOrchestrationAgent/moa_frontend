@@ -1,3 +1,12 @@
+/* 회의 본문: 위 안내(고정) + 탭 화면(각자 스크롤) */
 .body {
-  gap: var(--moa-space-16);
+  overflow: hidden;
+}
+
+.notices {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--moa-space-8);
+  padding: var(--moa-space-12) var(--moa-page-padding-x) 0;
 }

@@ -53,3 +53,8 @@
   font-size: var(--moa-font-size-sm);
   color: var(--moa-color-danger-text);
 }
+
+.busy {
+  margin-left: var(--moa-space-6);
+  color: var(--moa-color-text-muted);
+}

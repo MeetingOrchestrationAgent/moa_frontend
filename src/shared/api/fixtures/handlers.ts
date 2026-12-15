@@ -1,6 +1,9 @@
 import type { FixtureScenario } from './scenario';
 import type { MeetingDetail } from '@/shared/model';
+import { isInteractionFinished } from '@/shared/model';
 import { FIXTURE_LOGIN_TICKET, fixtureProject, fixtureUser } from './data';
+import { fixtureParticipants } from './liveData';
+import { cancel, createInteraction, live, startAgentJoin } from './liveStore';
 import { readFixtureMeeting, updateFixtureMeeting } from './meetingStore';
 
 export interface FixtureRequest {
@@ -126,6 +129,184 @@ export const fixtureHandlers: FixtureHandler[] = [
       return { status: 200, body: fixtureProject };
     },
   },
+  // A04. AI 입장. 처리 중이면 202, 이미 연결됐으면 200
+  {
+    method: 'POST',
+    path: '/v1/meetings/:meetingId/agent/join',
+    respond: (req) => {
+      const denied = requireAuth(req);
+      if (denied) return denied;
+      const m = readFixtureMeeting(req.scenario);
+      if (m.myRole !== 'HOST') {
+        return error(403, 'FORBIDDEN', '회의 관리자만 AI 를 입장시킬 수 있습니다.');
+      }
+      if (m.meetingStatus === 'ENDED') {
+        return error(409, 'MEETING_ALREADY_ENDED', '종료된 회의입니다.');
+      }
+      if (m.agentStatus === 'CONNECTED') {
+        return { status: 200, body: { meetingId: m.meetingId, agentStatus: 'CONNECTED' } };
+      }
+      startAgentJoin();
+      return { status: 202, body: { meetingId: m.meetingId, agentStatus: 'CONNECTING' } };
+    },
+  },
+  // A07. 참여자 목록
+  {
+    method: 'GET',
+    path: '/v1/meetings/:meetingId/participants',
+    respond: (req) => {
+      const denied = requireAuth(req);
+      if (denied) return denied;
+      const m = readFixtureMeeting(req.scenario);
+      // 로그인 사용자의 회의 역할은 시나리오를 따른다
+      const items = fixtureParticipants.map((p) =>
+        p.participantId === m.myParticipantId ? { ...p, role: m.myRole } : p,
+      );
+      return { status: 200, body: { items, nextCursor: null } };
+    },
+  },
+  // A11. 실시간 이벤트 티켓
+  {
+    method: 'POST',
+    path: '/v1/meetings/:meetingId/events-ticket',
+    respond: (req) =>
+      requireAuth(req) ?? {
+        status: 201,
+        body: {
+          ticket: `fixture-ticket-${Date.now()}`,
+          expiresAt: new Date(Date.now() + 60_000).toISOString(),
+        },
+      },
+  },
+  // A12. 질문 접수
+  {
+    method: 'POST',
+    path: '/v1/meetings/:meetingId/interactions',
+    respond: (req) => {
+      const denied = requireAuth(req);
+      if (denied) return denied;
+      const key = req.headers.get('Idempotency-Key');
+      if (!key) return error(400, 'INVALID_REQUEST', 'Idempotency-Key 헤더가 필요합니다.');
+      const s = live(req.scenario);
+      const m = readFixtureMeeting(req.scenario);
+      const accepted = (i: { interactionId: string }) => {
+        const x = s.interactions.find((y) => y.interactionId === i.interactionId)!;
+        return {
+          status: 202,
+          body: {
+            interactionId: x.interactionId,
+            meetingId: x.meetingId,
+            channel: x.channel,
+            invocationType: x.invocationType,
+            status: x.status,
+          },
+        };
+      };
+      const same = s.idempotency.get(key);
+      if (same) return accepted({ interactionId: same });
+      if (m.meetingStatus === 'ENDED') {
+        return error(409, 'MEETING_ALREADY_ENDED', '종료된 회의입니다.');
+      }
+      if (m.activeInteraction && !isInteractionFinished(m.activeInteraction.status)) {
+        return error(409, 'INTERACTION_IN_PROGRESS', '다른 질문에 답하는 중입니다.');
+      }
+      const body = req.body as { channel?: string; questionText?: string } | undefined;
+      if (body?.channel === 'CHAT') {
+        if (!body.questionText?.trim()) {
+          return error(400, 'INVALID_REQUEST', '질문을 입력해 주세요.');
+        }
+      } else if (body?.channel === 'VOICE') {
+        if (m.agentStatus !== 'CONNECTED') {
+          return error(409, 'AGENT_NOT_CONNECTED', 'AI 가 회의에 연결된 뒤 호출할 수 있습니다.');
+        }
+        if (m.collectionStatus !== 'COLLECTING') {
+          return error(409, 'CONSENT_REQUIRED', '음성을 수집하는 중에만 AI 를 호출할 수 있습니다.');
+        }
+      } else {
+        return error(400, 'INVALID_REQUEST', 'channel 값이 올바르지 않습니다.');
+      }
+      const created = createInteraction(
+        body.channel,
+        body.channel === 'CHAT' ? body.questionText!.trim() : null,
+        m.myParticipantId,
+      );
+      s.idempotency.set(key, created.interactionId);
+      return accepted(created);
+    },
+  },
+  // A13. 질문 중단
+  {
+    method: 'POST',
+    path: '/v1/meetings/:meetingId/interactions/:interactionId/cancel',
+    respond: (req) => {
+      const denied = requireAuth(req);
+      if (denied) return denied;
+      const s = live(req.scenario);
+      const m = readFixtureMeeting(req.scenario);
+      const i = s.interactions.find((x) => x.interactionId === req.params.interactionId);
+      if (!i) return error(404, 'INTERACTION_NOT_FOUND', '질문을 찾을 수 없습니다.');
+      if (i.askedByParticipantId !== m.myParticipantId && m.myRole !== 'HOST') {
+        return error(403, 'FORBIDDEN', '질문한 사람이나 회의 관리자만 중단할 수 있습니다.');
+      }
+      if (i.status === 'CANCELED' || i.status === 'CANCELING') {
+        return { status: 200, body: { interactionId: i.interactionId, status: i.status } };
+      }
+      if (isInteractionFinished(i.status)) {
+        // 명세: 종료된 답변은 409. 오류 코드는 명세에 없어 임시 이름
+        return error(409, 'INTERACTION_ALREADY_FINISHED', '이미 끝난 답변입니다.');
+      }
+      return {
+        status: 202,
+        body: { interactionId: i.interactionId, status: cancel(i.interactionId) },
+      };
+    },
+  },
+  // A14. 문답 목록. 순서는 명세에 없어 화면이 interactionId 로 정렬한다
+  {
+    method: 'GET',
+    path: '/v1/meetings/:meetingId/interactions',
+    respond: (req) => {
+      const denied = requireAuth(req);
+      if (denied) return denied;
+      const items = live(req.scenario).interactions.map((i) => {
+        const rest: Partial<typeof i> = { ...i };
+        delete rest.evidence;
+        return rest;
+      });
+      return { status: 200, body: { items: items.reverse(), nextCursor: null } };
+    },
+  },
+  // A15. 문답 상세 + 근거
+  {
+    method: 'GET',
+    path: '/v1/meetings/:meetingId/interactions/:interactionId',
+    respond: (req) => {
+      const denied = requireAuth(req);
+      if (denied) return denied;
+      const i = live(req.scenario).interactions.find(
+        (x) => x.interactionId === req.params.interactionId,
+      );
+      if (!i) return error(404, 'INTERACTION_NOT_FOUND', '질문을 찾을 수 없습니다.');
+      return { status: 200, body: { ...i, evidence: [...i.evidence] } };
+    },
+  },
+  // A16. 확정 전사 (seq > afterSeq)
+  {
+    method: 'GET',
+    path: '/v1/meetings/:meetingId/transcripts',
+    respond: (req) => {
+      const denied = requireAuth(req);
+      if (denied) return denied;
+      const after = Number(req.query.get('afterSeq') ?? 0);
+      const size = Number(req.query.get('size') ?? 100);
+      const rest = live(req.scenario).transcripts.filter((t) => t.seq > after);
+      const items = rest.slice(0, size);
+      return {
+        status: 200,
+        body: { items, nextAfterSeq: rest.length > size ? items.at(-1)!.seq : null },
+      };
+    },
+  },
   // A05. 음성 수집 동의 — 명세 표에 없어 이슈 #11 에서 정한 구조
   {
     method: 'POST',
@@ -136,7 +317,7 @@ export const fixtureHandlers: FixtureHandler[] = [
       const decision = (req.body as { decision?: string } | undefined)?.decision;
       const now = readFixtureMeeting(req.scenario);
       if (now.meetingStatus === 'ENDED') {
-        return error(409, 'MEETING_ENDED', '종료된 회의입니다.');
+        return error(409, 'MEETING_ALREADY_ENDED', '종료된 회의입니다.');
       }
       let next: MeetingDetail;
       if (decision === 'ACCEPTED') {
@@ -188,7 +369,7 @@ export const fixtureHandlers: FixtureHandler[] = [
           return error(409, 'AGENT_NOT_CONNECTED', 'AI 가 회의에 연결된 뒤 시작할 수 있습니다.');
         }
         if (!now.consentSatisfied) {
-          return error(409, 'CONSENT_NOT_SATISFIED', '모든 참석자가 동의해야 수집할 수 있습니다.');
+          return error(409, 'CONSENT_REQUIRED', '모든 참석자가 동의해야 수집할 수 있습니다.');
         }
         const next = updateFixtureMeeting(req.scenario, { collectionStatus: 'COLLECTING' });
         return { status: 200, body: collectionBody(next) };

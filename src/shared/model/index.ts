@@ -4,3 +4,4 @@ export type { User } from './user';
 export { displayName } from './user';
 export type { Meeting, MeetingDetail } from './meeting';
 export type { Project } from './project';
+export type { Evidence, Interaction, InteractionDetail, Participant } from './interaction';

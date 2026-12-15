@@ -55,3 +55,25 @@ export type MeetingRole = (typeof MEETING_ROLES)[number];
 /** 프로젝트 역할 (명세 1장 초안) */
 export const PROJECT_ROLES = ['OWNER', 'ADMIN', 'MEMBER'] as const;
 export type ProjectRole = (typeof PROJECT_ROLES)[number];
+
+/** 문답의 응답 채널. 명세 7장 channel */
+export const INTERACTION_CHANNELS = ['VOICE', 'CHAT'] as const;
+export type InteractionChannel = (typeof INTERACTION_CHANNELS)[number];
+
+/** 문답의 호출 방식. 명세 7장 invocationType. BUTTON·CHAT 은 서버가 채널로 정한다 */
+export const INVOCATION_TYPES = ['BUTTON', 'WAKEWORD', 'CHAT'] as const;
+export type InvocationType = (typeof INVOCATION_TYPES)[number];
+
+/** 답변 근거의 원천. 명세 7장 sourceType */
+export const EVIDENCE_SOURCE_TYPES = ['TRANSCRIPT', 'SUMMARY', 'EXTERNAL', 'DOCUMENT'] as const;
+export type EvidenceSourceType = (typeof EVIDENCE_SOURCE_TYPES)[number];
+
+/** 진행이 끝난 문답 상태. 이 상태면 회의의 질문 잠금이 풀린다 */
+export const FINISHED_INTERACTION_STATUSES: readonly InteractionStatus[] = [
+  'COMPLETED',
+  'CANCELED',
+  'FAILED',
+];
+export function isInteractionFinished(status: InteractionStatus): boolean {
+  return FINISHED_INTERACTION_STATUSES.includes(status);
+}

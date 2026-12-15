@@ -1,0 +1,86 @@
+.list {
+  gap: var(--moa-space-24);
+}
+
+/* E-03 하단: 버튼 두 개 + 질문 입력 + 안내 */
+.footer {
+  flex: none;
+  padding: var(--moa-space-16) var(--moa-page-padding-x) var(--moa-space-20);
+  border-top: 1px solid var(--moa-color-border);
+  display: flex;
+  flex-direction: column;
+  gap: var(--moa-space-12);
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--moa-space-8);
+}
+
+.composer {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--moa-space-8);
+  padding: var(--moa-space-10) var(--moa-space-10) var(--moa-space-10) var(--moa-space-14);
+  border: 1px solid var(--moa-color-border);
+  border-radius: var(--moa-radius-md);
+  background: var(--moa-color-bg);
+}
+
+.composer:focus-within {
+  border-color: var(--moa-color-border-strong);
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  resize: none;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--moa-color-text);
+  font: inherit;
+  line-height: var(--moa-line-height-base);
+  outline: none;
+}
+
+.send {
+  flex: none;
+  width: var(--moa-control-md);
+  height: var(--moa-control-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--moa-radius-sm);
+  background: var(--moa-color-white);
+  color: var(--moa-color-on-white);
+  cursor: pointer;
+}
+
+.send:disabled {
+  background: var(--moa-color-fill);
+  color: var(--moa-color-text-subtle);
+  cursor: not-allowed;
+}
+
+.hint,
+.error {
+  margin: 0;
+  font-size: var(--moa-font-size-sm);
+  color: var(--moa-color-text-subtle);
+}
+
+.error {
+  color: var(--moa-color-danger-text);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

@@ -1,0 +1,127 @@
+/* E-03 문답: 질문 말풍선(오른쪽) + MOA 답변(왼쪽) + 근거 */
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--moa-space-24);
+}
+
+.question {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--moa-space-6);
+}
+
+.meta,
+.answerMeta {
+  font-size: var(--moa-font-size-sm);
+  color: var(--moa-color-text-subtle);
+}
+
+.bubble {
+  margin: 0;
+  max-width: 320px;
+  padding: var(--moa-space-10) var(--moa-space-14);
+  background: var(--moa-color-fill);
+  border-radius: var(--moa-radius-md);
+  white-space: pre-wrap;
+}
+
+.pendingBubble {
+  color: var(--moa-color-text-muted);
+  font-style: italic;
+}
+
+.answer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--moa-space-8);
+}
+
+.answerMeta {
+  display: flex;
+  align-items: center;
+  gap: var(--moa-space-8);
+}
+
+.answerText {
+  margin: 0;
+  line-height: var(--moa-line-height-relaxed);
+  white-space: pre-wrap;
+}
+
+.note {
+  margin: 0;
+  font-size: var(--moa-font-size-md);
+  color: var(--moa-color-text-muted);
+}
+
+.failed {
+  color: var(--moa-color-danger-text);
+}
+
+.evidence {
+  display: flex;
+  flex-direction: column;
+  margin-top: var(--moa-space-2);
+}
+
+.evidenceHead {
+  font-size: var(--moa-font-size-sm);
+  color: var(--moa-color-text-subtle);
+  padding-bottom: var(--moa-space-6);
+}
+
+.evidenceList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.evidenceRow {
+  display: flex;
+  gap: var(--moa-space-8);
+  padding: var(--moa-space-8) 0;
+  border-top: 1px solid var(--moa-color-divider);
+  color: var(--moa-color-text);
+  text-decoration: none;
+}
+
+a.evidenceRow:hover .sourceUrl {
+  text-decoration: underline;
+}
+
+.num {
+  flex: none;
+  margin-top: 2px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 3px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--moa-radius-xs);
+  background: var(--moa-color-fill);
+  font-size: var(--moa-font-size-xs);
+  font-weight: var(--moa-font-weight-semibold);
+}
+
+.source {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--moa-space-2) var(--moa-space-8);
+  font-size: var(--moa-font-size-md);
+  line-height: var(--moa-line-height-base);
+}
+
+.sourceType {
+  font-weight: var(--moa-font-weight-semibold);
+}
+
+.sourceUrl,
+.unavailable {
+  font-size: var(--moa-font-size-sm);
+  color: var(--moa-color-text-subtle);
+}
