@@ -29,7 +29,7 @@
 }
 
 .composer:focus-within {
-  border-color: var(--moa-color-border-strong);
+  border-color: var(--moa-color-border-control);
 }
 
 .input {
@@ -42,6 +42,11 @@
   color: var(--moa-color-text);
   font: inherit;
   line-height: var(--moa-line-height-base);
+  outline: none;
+}
+
+/* 입력 상자 테두리가 초점을 보여 준다 */
+.composer .input:focus-visible {
   outline: none;
 }
 

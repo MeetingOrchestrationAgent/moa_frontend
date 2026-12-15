@@ -28,7 +28,19 @@ export function useStickToBottom<T extends HTMLElement>(version: unknown) {
       setAtBottom(bottom);
     };
     el.addEventListener('scroll', onScroll, { passive: true });
-    return () => el.removeEventListener('scroll', onScroll);
+    // 답변 글·근거처럼 뒤늦게 채워지는 내용으로 높이가 바뀌어도 맨 아래를 보고 있었으면 따라간다
+    const content = el.firstElementChild;
+    const observer =
+      content && typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => {
+            if (atBottomRef.current) el.scrollTop = el.scrollHeight;
+          })
+        : null;
+    if (content) observer?.observe(content);
+    return () => {
+      el.removeEventListener('scroll', onScroll);
+      observer?.disconnect();
+    };
   }, []);
 
   useLayoutEffect(() => {
