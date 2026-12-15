@@ -39,8 +39,10 @@ export function AppHeader({ userName, notificationsTo, unreadCount = 0 }: AppHea
 }
 
 export interface PageHeaderProps {
-  /** 뒤로가기 링크 */
-  back?: { to: To; label: string };
+  /** 뒤로가기. to 면 링크, onClick 이면 버튼(화면 안에서 닫기) */
+  back?: { label: string } & (
+    { to: To; onClick?: undefined } | { onClick: () => void; to?: undefined }
+  );
   /** 오른쪽 동작 (설정, 더 보기 등 IconButton) */
   actions?: ReactNode;
   /** 회의 화면 제목 */
@@ -56,7 +58,17 @@ export function PageHeader({ back, actions, title, subtitle, tabs }: PageHeaderP
   return (
     <header className={styles.header}>
       <div className={styles.bar}>
-        {back && (
+        {back?.onClick && (
+          <button
+            type="button"
+            onClick={back.onClick}
+            className={`${styles.back} ${styles.backButton}`}
+          >
+            <ChevronLeftIcon />
+            <span className={styles.backLabel}>{back.label}</span>
+          </button>
+        )}
+        {back?.to !== undefined && (
           <Link to={back.to} className={styles.back}>
             <ChevronLeftIcon />
             <span className={styles.backLabel}>{back.label}</span>

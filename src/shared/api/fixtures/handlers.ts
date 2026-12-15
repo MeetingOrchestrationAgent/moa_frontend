@@ -1,5 +1,7 @@
 import type { FixtureScenario } from './scenario';
-import { FIXTURE_LOGIN_TICKET, fixtureMeeting, fixtureUser } from './data';
+import type { MeetingDetail } from '@/shared/model';
+import { FIXTURE_LOGIN_TICKET, fixtureProject, fixtureUser } from './data';
+import { readFixtureMeeting, updateFixtureMeeting } from './meetingStore';
 
 export interface FixtureRequest {
   params: Record<string, string>;
@@ -86,19 +88,130 @@ export const fixtureHandlers: FixtureHandler[] = [
           return error(403, 'FORBIDDEN', '이 회의의 프로젝트 멤버가 아닙니다.');
         case 'server-error':
           return error(500, 'INTERNAL_ERROR', '서버에서 요청을 처리하지 못했습니다.');
-        case 'ended':
-          return {
-            status: 200,
-            body: {
-              ...fixtureMeeting,
-              meetingStatus: 'ENDED',
-              agentStatus: 'DISCONNECTED',
-              endedAt: '2026-11-26T06:10:00Z',
-            },
-          };
         default:
-          return { status: 200, body: fixtureMeeting };
+          return { status: 200, body: toMeeting(readFixtureMeeting(req.scenario)) };
       }
     },
   },
+  // A02. 회의 상세
+  {
+    method: 'GET',
+    path: '/v1/meetings/:meetingId',
+    respond: (req) => {
+      const denied = requireAuth(req);
+      if (denied) return denied;
+      if (req.scenario === 'forbidden') {
+        return error(403, 'FORBIDDEN', '이 회의의 프로젝트 멤버가 아닙니다.');
+      }
+      if (req.scenario === 'server-error') {
+        return error(500, 'INTERNAL_ERROR', '서버에서 요청을 처리하지 못했습니다.');
+      }
+      const detail = readFixtureMeeting(req.scenario);
+      if (req.params.meetingId !== detail.meetingId) {
+        return error(404, 'MEETING_NOT_FOUND', '회의를 찾을 수 없습니다.');
+      }
+      return { status: 200, body: detail };
+    },
+  },
+  // P03. 프로젝트 상세
+  {
+    method: 'GET',
+    path: '/v1/projects/:projectId',
+    respond: (req) => {
+      const denied = requireAuth(req);
+      if (denied) return denied;
+      if (req.params.projectId !== fixtureProject.projectId) {
+        return error(404, 'PROJECT_NOT_FOUND', '프로젝트를 찾을 수 없습니다.');
+      }
+      return { status: 200, body: fixtureProject };
+    },
+  },
+  // A05. 음성 수집 동의 — 명세 표에 없어 이슈 #11 에서 정한 구조
+  {
+    method: 'POST',
+    path: '/v1/meetings/:meetingId/consent',
+    respond: (req) => {
+      const denied = requireAuth(req);
+      if (denied) return denied;
+      const decision = (req.body as { decision?: string } | undefined)?.decision;
+      const now = readFixtureMeeting(req.scenario);
+      if (now.meetingStatus === 'ENDED') {
+        return error(409, 'MEETING_ENDED', '종료된 회의입니다.');
+      }
+      let next: MeetingDetail;
+      if (decision === 'ACCEPTED') {
+        // 내가 마지막 미동의자였다고 본다. 수집 재개는 회의 관리자가 한다 (명세 A05–A06 정책)
+        next = updateFixtureMeeting(req.scenario, {
+          myConsent: 'ACCEPTED',
+          consentSatisfied: true,
+        });
+      } else if (decision === 'DECLINED' || decision === 'REVOKED') {
+        next = updateFixtureMeeting(req.scenario, {
+          myConsent: decision,
+          consentSatisfied: false,
+          collectionStatus: now.collectionStatus === 'STOPPED' ? 'STOPPED' : 'WAITING_CONSENT',
+        });
+      } else {
+        return error(400, 'INVALID_REQUEST', 'decision 값이 올바르지 않습니다.');
+      }
+      return {
+        status: 200,
+        body: {
+          myConsent: next.myConsent,
+          collectionStatus: next.collectionStatus,
+          consentSatisfied: next.consentSatisfied,
+        },
+      };
+    },
+  },
+  // A06. 수집 시작·일시중지·재개 — 명세 표에 없어 이슈 #11 에서 정한 구조
+  {
+    method: 'POST',
+    path: '/v1/meetings/:meetingId/collection',
+    respond: (req) => {
+      const denied = requireAuth(req);
+      if (denied) return denied;
+      const action = (req.body as { action?: string } | undefined)?.action;
+      const now = readFixtureMeeting(req.scenario);
+      if (now.myRole !== 'HOST') {
+        return error(403, 'FORBIDDEN', '회의 관리자만 수집을 제어할 수 있습니다.');
+      }
+      if (action === 'PAUSE') {
+        if (now.collectionStatus !== 'COLLECTING') {
+          return error(409, 'INVALID_COLLECTION_STATE', '수집 중일 때만 일시중지할 수 있습니다.');
+        }
+        const next = updateFixtureMeeting(req.scenario, { collectionStatus: 'PAUSED' });
+        return { status: 200, body: collectionBody(next) };
+      }
+      if (action === 'START' || action === 'RESUME') {
+        if (now.agentStatus !== 'CONNECTED') {
+          return error(409, 'AGENT_NOT_CONNECTED', 'AI 가 회의에 연결된 뒤 시작할 수 있습니다.');
+        }
+        if (!now.consentSatisfied) {
+          return error(409, 'CONSENT_NOT_SATISFIED', '모든 참석자가 동의해야 수집할 수 있습니다.');
+        }
+        const next = updateFixtureMeeting(req.scenario, { collectionStatus: 'COLLECTING' });
+        return { status: 200, body: collectionBody(next) };
+      }
+      return error(400, 'INVALID_REQUEST', 'action 값이 올바르지 않습니다.');
+    },
+  },
 ];
+
+function toMeeting(d: MeetingDetail) {
+  return {
+    meetingId: d.meetingId,
+    projectId: d.projectId,
+    webexMeetingId: d.webexMeetingId,
+    title: d.title,
+    meetingStatus: d.meetingStatus,
+    agentStatus: d.agentStatus,
+    startedAt: d.startedAt,
+    endedAt: d.endedAt,
+    rawTranscriptDeleteAt: d.rawTranscriptDeleteAt,
+  };
+}
+
+function collectionBody(d: MeetingDetail) {
+  return { collectionStatus: d.collectionStatus, consentSatisfied: d.consentSatisfied };
+}

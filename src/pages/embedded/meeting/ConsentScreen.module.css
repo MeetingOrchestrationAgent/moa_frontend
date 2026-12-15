@@ -1,0 +1,98 @@
+/* 음성 수집 동의: E-01a 약관 동의 모양 */
+.body {
+  gap: var(--moa-space-24);
+}
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--moa-space-4);
+}
+
+.eyebrow {
+  font-size: var(--moa-font-size-sm);
+  color: var(--moa-color-text-subtle);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--moa-font-size-2xl);
+  font-weight: var(--moa-font-weight-semibold);
+  letter-spacing: var(--moa-letter-spacing-tight);
+}
+
+.meeting {
+  display: flex;
+  align-items: center;
+  gap: var(--moa-space-12);
+  padding: var(--moa-space-12) var(--moa-space-14);
+  border: 1px solid var(--moa-color-border);
+  border-radius: var(--moa-radius-md);
+}
+
+.meetingText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.meetingTitle {
+  font-weight: var(--moa-font-weight-semibold);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meta {
+  font-size: var(--moa-font-size-sm);
+  color: var(--moa-color-text-subtle);
+}
+
+.list {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  column-gap: var(--moa-space-12);
+  padding: var(--moa-space-12) 0;
+  border-top: 1px solid var(--moa-color-divider);
+  font-size: var(--moa-font-size-md);
+}
+
+.row dt {
+  color: var(--moa-color-text-subtle);
+}
+
+.row dd {
+  margin: 0;
+  color: var(--moa-color-text-body);
+}
+
+.agree {
+  padding: var(--moa-space-14);
+  border: 1px solid var(--moa-color-border);
+  border-radius: var(--moa-radius-md);
+  background: var(--moa-color-elevated);
+}
+
+.agreeTitle {
+  font-weight: var(--moa-font-weight-semibold);
+  font-size: var(--moa-font-size-lg);
+}
+
+.agreeSub {
+  font-size: var(--moa-font-size-sm);
+  color: var(--moa-color-text-subtle);
+}
+
+.error {
+  margin: 0;
+  font-size: var(--moa-font-size-sm);
+  color: var(--moa-color-danger-text);
+  text-align: center;
+}

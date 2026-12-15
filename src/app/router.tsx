@@ -15,6 +15,15 @@ const placeholder = (path: string, handle: PlaceholderHandle): RouteObject => ({
     import('@/pages/embedded/PlaceholderPage').then((m) => ({ Component: m.PlaceholderPage })),
 });
 
+const meetingTab = (path: string, handle: PlaceholderHandle): RouteObject => ({
+  path,
+  handle,
+  lazy: () =>
+    import('@/pages/embedded/meeting/MeetingTabPlaceholder').then((m) => ({
+      Component: m.MeetingTabPlaceholder,
+    })),
+});
+
 /** 임베디드 앱 화면. 구현 전 화면은 담당 WBS 를 적은 빈 페이지로 연결해 둔다. */
 const embeddedScreens: RouteObject[] = [
   {
@@ -63,24 +72,24 @@ const embeddedScreens: RouteObject[] = [
     task: 'B-16',
     header: 'app',
   }),
-  placeholder('meetings/:meetingId/chat', {
-    code: 'E-03',
-    title: 'AI 채팅',
-    task: 'B-12',
-    header: 'back',
-  }),
-  placeholder('meetings/:meetingId/transcript', {
-    code: 'E-04',
-    title: '실시간 전사 기록',
-    task: 'B-12',
-    header: 'back',
-  }),
-  placeholder('meetings/:meetingId/summary', {
-    code: 'E-05',
-    title: '회의 요약',
-    task: 'B-14',
-    header: 'back',
-  }),
+  // 회의 화면 공통 틀: 동의 확인 · 회의 머리 · 수집 안내 (B-11). 탭 화면은 B-12·B-14 에서 채운다
+  {
+    path: 'meetings/:meetingId',
+    lazy: () =>
+      import('@/pages/embedded/meeting/MeetingLayout').then((m) => ({
+        Component: m.MeetingLayout,
+      })),
+    children: [
+      meetingTab('chat', { code: 'E-03', title: 'AI 채팅', task: 'B-12', header: 'back' }),
+      meetingTab('transcript', {
+        code: 'E-04',
+        title: '실시간 전사 기록',
+        task: 'B-12',
+        header: 'back',
+      }),
+      meetingTab('summary', { code: 'E-05', title: '회의 요약', task: 'B-14', header: 'back' }),
+    ],
+  },
   placeholder('notifications', { code: 'E-07', title: '알림', task: 'B-16', header: 'back' }),
   // 공통 컴포넌트 견본 (디자인과 나란히 비교용). 프로덕션 빌드에는 포함하지 않는다.
   ...(import.meta.env.DEV

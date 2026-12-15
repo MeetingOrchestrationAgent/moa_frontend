@@ -1,0 +1,118 @@
+import { useState } from 'react';
+import { Outlet, useParams } from 'react-router';
+import { paths } from '@/app/paths';
+import { isApiError } from '@/shared/api';
+import type { MeetingDetail } from '@/shared/model';
+import { Button, ConfirmDialog, PageHeader, Screen, StateView, type MenuItem } from '@/shared/ui';
+import { CollectionPanel } from './CollectionPanel';
+import { ConsentScreen } from './ConsentScreen';
+import { MeetingHeader } from './MeetingHeader';
+import styles from './MeetingLayout.module.css';
+import { useConsentMutation, useMeetingDetail, useProject } from './meetingQueries';
+
+/**
+ * meetings/:meetingId 공통 틀 (B-11). A02 로 회의 상태를 읽고
+ * - 진행 중인 회의에 아직 동의하지 않았으면(PENDING) 동의 화면을 먼저 보여 주고
+ * - 그 밖에는 회의 머리(상태 줄·탭) + 수집 안내 + 탭 화면(Outlet)을 보여 준다.
+ * 상태는 A02 조회 기준이다. W01 실시간 반영은 아직 붙이지 않았다.
+ */
+export function MeetingLayout() {
+  const { meetingId = '' } = useParams();
+  const meeting = useMeetingDetail(meetingId);
+  const project = useProject(meeting.data?.projectId);
+  const projectName = project.data?.name ?? null;
+
+  if (meeting.isPending) {
+    return (
+      <Screen header={<PageHeader back={{ to: paths.embedded.projects, label: '프로젝트' }} />}>
+        <StateView kind="loading" description="회의 정보를 불러오는 중입니다" />
+      </Screen>
+    );
+  }
+
+  if (meeting.isError) {
+    const status = isApiError(meeting.error) ? meeting.error.status : 0;
+    return (
+      <Screen header={<PageHeader back={{ to: paths.embedded.projects, label: '프로젝트' }} />}>
+        {status === 403 ? (
+          <StateView
+            kind="forbidden"
+            title="이 회의를 볼 수 있는 권한이 없습니다"
+            description="프로젝트 멤버만 회의 기록을 볼 수 있습니다."
+          />
+        ) : status === 404 ? (
+          <StateView
+            kind="empty"
+            title="회의를 찾을 수 없습니다"
+            description="삭제되었거나 주소가 잘못되었습니다."
+          />
+        ) : (
+          <StateView
+            kind="error"
+            title="회의 정보를 불러오지 못했습니다"
+            error={meeting.error}
+            actions={
+              <Button variant="secondary" onClick={() => void meeting.refetch()}>
+                다시 시도
+              </Button>
+            }
+          />
+        )}
+      </Screen>
+    );
+  }
+
+  return <MeetingView meeting={meeting.data} projectName={projectName} />;
+}
+
+function MeetingView({
+  meeting,
+  projectName,
+}: {
+  meeting: MeetingDetail;
+  projectName: string | null;
+}) {
+  const [reconsent, setReconsent] = useState(false);
+  const [confirmRevoke, setConfirmRevoke] = useState(false);
+  const consent = useConsentMutation(meeting.meetingId);
+  const live = meeting.meetingStatus === 'ACTIVE' || meeting.meetingStatus === 'REGISTERED';
+
+  if (live && (meeting.myConsent === 'PENDING' || reconsent)) {
+    return (
+      <ConsentScreen
+        meeting={meeting}
+        projectName={projectName}
+        onClose={meeting.myConsent === 'PENDING' ? undefined : () => setReconsent(false)}
+      />
+    );
+  }
+
+  const menuItems: MenuItem[] =
+    live && meeting.myConsent === 'ACCEPTED'
+      ? [{ label: '음성 수집 동의 철회', danger: true, onSelect: () => setConfirmRevoke(true) }]
+      : [];
+
+  return (
+    <Screen
+      header={<MeetingHeader meeting={meeting} projectName={projectName} menuItems={menuItems} />}
+      bodyClassName={styles.body}
+    >
+      {live && <CollectionPanel meeting={meeting} onReconsent={() => setReconsent(true)} />}
+      <Outlet />
+      <ConfirmDialog
+        open={confirmRevoke}
+        title="음성 수집 동의를 철회할까요?"
+        description="철회하면 이 회의의 음성 수집이 바로 멈춥니다. 다시 동의하면 회의 관리자가 수집을 재개할 수 있습니다."
+        confirmLabel="철회"
+        danger
+        pending={consent.isPending}
+        error={consent.isError ? '철회하지 못했습니다. 다시 시도해 주세요.' : null}
+        onCancel={() => {
+          consent.reset();
+          setConfirmRevoke(false);
+        }}
+        onConfirm={() => consent.mutate('REVOKED', { onSuccess: () => setConfirmRevoke(false) })}
+      />
+    </Screen>
+  );
+}

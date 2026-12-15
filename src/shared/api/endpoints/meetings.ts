@@ -1,6 +1,8 @@
-import type { Meeting } from '@/shared/model';
+import type { CollectionStatus, ConsentStatus, Meeting, MeetingDetail } from '@/shared/model';
 import { isApiError } from '../ApiError';
 import { api } from '../client';
+
+const enc = encodeURIComponent;
 
 /**
  * A03. Webex 회의 컨텍스트로 MOA 회의를 찾는다. 등록되지 않았으면 null.
@@ -19,4 +21,40 @@ export async function findMeetingByWebex(
     if (isApiError(e) && e.status === 404) return null;
     throw e;
   }
+}
+
+/** A02. GET /api/v1/meetings/{meetingId} — DB 회의 정보와 현재 연결·수집·동의 상태 */
+export function getMeeting(meetingId: string, signal?: AbortSignal) {
+  return api.get<MeetingDetail>(`/v1/meetings/${enc(meetingId)}`, { signal });
+}
+
+export type ConsentDecision = Exclude<ConsentStatus, 'PENDING'>;
+
+export interface ConsentResponse {
+  myConsent: ConsentStatus;
+  collectionStatus: CollectionStatus;
+  consentSatisfied: boolean;
+}
+
+/**
+ * A05. 내 음성 수집 동의·거절·철회.
+ * 명세 표에 없어 B-11 에서 정한 구조다 (이슈 #11): POST /meetings/{meetingId}/consent { decision }
+ */
+export function submitConsent(meetingId: string, decision: ConsentDecision) {
+  return api.post<ConsentResponse>(`/v1/meetings/${enc(meetingId)}/consent`, { decision });
+}
+
+export type CollectionAction = 'START' | 'PAUSE' | 'RESUME';
+
+export interface CollectionResponse {
+  collectionStatus: CollectionStatus;
+  consentSatisfied: boolean;
+}
+
+/**
+ * A06. 회의 관리자(HOST)의 수집 시작·일시중지·재개.
+ * 명세 표에 없어 B-11 에서 정한 구조다 (이슈 #11): POST /meetings/{meetingId}/collection { action }
+ */
+export function controlCollection(meetingId: string, action: CollectionAction) {
+  return api.post<CollectionResponse>(`/v1/meetings/${enc(meetingId)}/collection`, { action });
 }
