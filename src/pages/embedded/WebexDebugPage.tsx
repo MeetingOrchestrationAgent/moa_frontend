@@ -5,6 +5,7 @@ import {
   maskSecret,
   normalizeWebexId,
 } from '@/shared/webex/embeddedApp';
+import { BotControlPanel } from './BotControlPanel';
 import styles from './WebexDebugPage.module.css';
 
 /**
@@ -188,6 +189,11 @@ export function WebexDebugPage() {
     [state, label],
   );
 
+  const sdkMeetingId =
+    state.status === 'ready' && state.data.meeting.ok && state.data.meeting.value.id
+      ? String(state.data.meeting.value.id)
+      : null;
+
   const retry = () => {
     setState({ status: 'loading' });
     setAttempt((n) => n + 1);
@@ -206,6 +212,8 @@ export function WebexDebugPage() {
     <div className={styles.page}>
       <h2>Webex PoC 진단</h2>
       <p className={styles.muted}>X-01 ③ getUser · X-02 getMeeting 원본 값 (개발 모드 전용)</p>
+
+      <BotControlPanel key={sdkMeetingId ?? 'manual'} webexMeetingId={sdkMeetingId} />
 
       {state.status === 'loading' && <p>SDK 준비 중…</p>}
 
