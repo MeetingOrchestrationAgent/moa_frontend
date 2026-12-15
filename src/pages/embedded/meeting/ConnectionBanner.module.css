@@ -1,0 +1,23 @@
+.banner {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--moa-space-8);
+  padding: var(--moa-space-8) var(--moa-space-12);
+  border-radius: var(--moa-radius-sm);
+  background: var(--moa-color-fill);
+  color: var(--moa-color-text-secondary);
+  font-size: var(--moa-font-size-sm);
+}
+
+.reload {
+  margin-left: auto;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--moa-color-text);
+  font: inherit;
+  font-weight: var(--moa-font-weight-semibold);
+  text-decoration: underline;
+  cursor: pointer;
+}

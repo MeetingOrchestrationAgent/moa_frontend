@@ -142,3 +142,16 @@ export const InboxIcon = (p: IconProps) => (
     <path d="M3 13h5l1.5 2.5h5L16 13h5" />
   </Svg>
 );
+
+/** 답변 중단: 채운 네모 */
+export const StopIcon = ({ size = 10, ...p }: IconProps) => (
+  <svg width={size} height={size} viewBox="0 0 10 10" aria-hidden="true" focusable="false" {...p}>
+    <rect width="10" height="10" rx="2" fill="currentColor" />
+  </svg>
+);
+
+export const ArrowDownIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M12 5v14M19 12l-7 7-7-7" />
+  </Svg>
+);

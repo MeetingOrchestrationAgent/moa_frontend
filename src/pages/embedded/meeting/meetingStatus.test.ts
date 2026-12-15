@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MeetingDetail } from '@/shared/model';
-import { collectionNotice, formatElapsed, meetingStatusLine } from './meetingStatus';
+import { agentNotice, collectionNotice, formatElapsed, meetingStatusLine } from './meetingStatus';
 
 const live: MeetingDetail = {
   meetingId: 'm',
@@ -113,5 +113,32 @@ describe('collectionNotice', () => {
 
   it('종료된 회의는 안내하지 않는다', () => {
     expect(collectionNotice({ ...live, meetingStatus: 'ENDED', myConsent: 'DECLINED' })).toBeNull();
+  });
+});
+
+describe('agentNotice', () => {
+  it('연결됐거나 종료된 회의면 안내하지 않는다', () => {
+    expect(agentNotice(live)).toBeNull();
+    expect(agentNotice({ ...live, agentStatus: 'FAILED', meetingStatus: 'ENDED' })).toBeNull();
+  });
+
+  it('미입장·연결 실패: 회의 관리자에게만 입장 버튼', () => {
+    expect(agentNotice({ ...live, agentStatus: 'DISCONNECTED', myRole: 'HOST' })).toMatchObject({
+      joinLabel: 'AI 입장',
+    });
+    expect(agentNotice({ ...live, agentStatus: 'DISCONNECTED' })?.joinLabel).toBeNull();
+    expect(agentNotice({ ...live, agentStatus: 'FAILED', myRole: 'HOST' })).toMatchObject({
+      tone: 'warning',
+      joinLabel: '다시 입장',
+    });
+  });
+
+  it('입장 중·대기실·재연결 중은 진행 표시만', () => {
+    for (const agentStatus of ['CONNECTING', 'LOBBY', 'RECONNECTING'] as const) {
+      expect(agentNotice({ ...live, agentStatus, myRole: 'HOST' })).toMatchObject({
+        busy: true,
+        joinLabel: null,
+      });
+    }
   });
 });

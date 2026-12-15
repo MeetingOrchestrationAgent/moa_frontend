@@ -1,4 +1,12 @@
-import type { CollectionStatus, ConsentStatus, Meeting, MeetingDetail } from '@/shared/model';
+import type {
+  AgentStatus,
+  CollectionStatus,
+  ConsentStatus,
+  Meeting,
+  MeetingDetail,
+  Participant,
+} from '@/shared/model';
+import type { CursorPage, CursorParams } from '../types';
 import { isApiError } from '../ApiError';
 import { api } from '../client';
 
@@ -57,4 +65,36 @@ export interface CollectionResponse {
  */
 export function controlCollection(meetingId: string, action: CollectionAction) {
   return api.post<CollectionResponse>(`/v1/meetings/${enc(meetingId)}/collection`, { action });
+}
+
+export interface AgentJoinResponse {
+  meetingId: string;
+  agentStatus: AgentStatus;
+}
+
+/** A04. 회의 관리자가 AI 를 회의에 입장시킨다. 처리 중이면 202, 이미 연결됐으면 200 */
+export function joinAgent(meetingId: string) {
+  return api.post<AgentJoinResponse>(`/v1/meetings/${enc(meetingId)}/agent/join`);
+}
+
+/** A07. 회의 참여자 목록 */
+export function listParticipants(
+  meetingId: string,
+  params: CursorParams = {},
+  signal?: AbortSignal,
+) {
+  return api.get<CursorPage<Participant>>(`/v1/meetings/${enc(meetingId)}/participants`, {
+    query: { cursor: params.cursor, size: params.size },
+    signal,
+  });
+}
+
+export interface EventsTicket {
+  ticket: string;
+  expiresAt: string;
+}
+
+/** A11. W01 실시간 이벤트 구독용 일회용 티켓 */
+export function issueEventsTicket(meetingId: string) {
+  return api.post<EventsTicket>(`/v1/meetings/${enc(meetingId)}/events-ticket`);
 }

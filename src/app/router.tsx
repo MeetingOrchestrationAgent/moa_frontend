@@ -72,7 +72,7 @@ const embeddedScreens: RouteObject[] = [
     task: 'B-16',
     header: 'app',
   }),
-  // 회의 화면 공통 틀: 동의 확인 · 회의 머리 · 수집 안내 (B-11). 탭 화면은 B-12·B-14 에서 채운다
+  // 회의 화면 공통 틀: 동의 확인 · 회의 머리 · 수집 안내 (B-11). AI 채팅·전사(B-12), 요약(B-14)
   {
     path: 'meetings/:meetingId',
     lazy: () =>
@@ -80,13 +80,18 @@ const embeddedScreens: RouteObject[] = [
         Component: m.MeetingLayout,
       })),
     children: [
-      meetingTab('chat', { code: 'E-03', title: 'AI 채팅', task: 'B-12', header: 'back' }),
-      meetingTab('transcript', {
-        code: 'E-04',
-        title: '실시간 전사 기록',
-        task: 'B-12',
-        header: 'back',
-      }),
+      {
+        path: 'chat',
+        lazy: () =>
+          import('@/pages/embedded/meeting/chat/ChatTab').then((m) => ({ Component: m.ChatTab })),
+      },
+      {
+        path: 'transcript',
+        lazy: () =>
+          import('@/pages/embedded/meeting/transcript/TranscriptTab').then((m) => ({
+            Component: m.TranscriptTab,
+          })),
+      },
       meetingTab('summary', { code: 'E-05', title: '회의 요약', task: 'B-14', header: 'back' }),
     ],
   },

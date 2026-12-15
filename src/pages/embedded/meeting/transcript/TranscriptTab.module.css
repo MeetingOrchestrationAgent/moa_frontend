@@ -1,0 +1,146 @@
+/* E-04 전사 기록: 검색창 + 발언 목록 */
+.search {
+  flex: none;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--moa-space-8);
+  padding: var(--moa-space-12) var(--moa-page-padding-x) 0;
+}
+
+.searchIcon {
+  position: absolute;
+  left: calc(var(--moa-page-padding-x) + 12px);
+  top: calc(var(--moa-space-12) + 11px);
+  color: var(--moa-color-text-subtle);
+  pointer-events: none;
+}
+
+.searchInput {
+  flex: 1;
+  min-width: 0;
+  height: var(--moa-control-input);
+  padding: 0 var(--moa-space-12) 0 36px;
+  border: 1px solid var(--moa-color-border);
+  border-radius: var(--moa-radius-sm);
+  background: var(--moa-color-surface);
+  color: var(--moa-color-text);
+  font: inherit;
+  font-size: var(--moa-font-size-md);
+  outline: none;
+}
+.searchInput:focus {
+  border-color: var(--moa-color-border-strong);
+}
+.searchInput:disabled {
+  opacity: 0.5;
+}
+
+.count {
+  flex: none;
+  font-size: var(--moa-font-size-sm);
+  color: var(--moa-color-text-subtle);
+}
+
+.list {
+  padding-top: var(--moa-space-4);
+  padding-bottom: var(--moa-space-16);
+}
+
+.log {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  justify-content: inherit;
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--moa-space-6);
+  padding: var(--moa-space-10) 0;
+  border-bottom: 1px solid var(--moa-color-divider);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--moa-space-8);
+  font-size: var(--moa-font-size-sm);
+}
+
+.time {
+  color: var(--moa-color-text-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.tag {
+  padding: 1px var(--moa-space-6);
+  border-radius: var(--moa-radius-xs);
+  background: var(--moa-color-fill);
+  color: var(--moa-color-text-muted);
+  font-size: var(--moa-font-size-xs);
+}
+
+.text {
+  color: var(--moa-color-text);
+  white-space: pre-wrap;
+}
+
+.partial {
+  color: var(--moa-color-text-subtle);
+}
+
+.caret {
+  display: inline-block;
+  width: 2px;
+  height: 14px;
+  margin-left: 3px;
+  vertical-align: -2px;
+  background: currentColor;
+  animation: moa-caret 1s steps(1) infinite;
+}
+
+@keyframes moa-caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .caret {
+    animation: none;
+  }
+}
+
+.mark {
+  background: var(--moa-color-text-secondary);
+  color: var(--moa-color-on-white);
+  border-radius: 2px;
+}
+
+/* 수집 일시중지·음성 끊김 구간: 가운데 회색 줄 */
+.gap {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--moa-space-8);
+  padding: var(--moa-space-12) 0;
+  font-size: var(--moa-font-size-sm);
+  color: var(--moa-color-text-subtle);
+}
+.gap::before,
+.gap::after {
+  content: '';
+  flex: 1;
+  border-top: 1px dashed var(--moa-color-border);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

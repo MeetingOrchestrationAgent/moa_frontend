@@ -44,9 +44,16 @@ export function formatDateTime(iso: string): string {
   return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-function formatTime(iso: string): string {
+/** 14:31 (브라우저 시간대) */
+export function formatTime(iso: string): string {
   const d = new Date(iso);
   return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+/** 14:31:48 (브라우저 시간대). 전사 발언 시각 */
+export function formatClock(iso: string): string {
+  const d = new Date(iso);
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 }
 
 export function meetingStatusLine(
@@ -196,4 +203,68 @@ function hostControl(
         ? '모든 참석자가 동의해야 수집할 수 있습니다.'
         : null;
   return { action, label, disabledReason };
+}
+
+/** AI 연결 안내. 연결됐으면 null. 회의 관리자(HOST)에게는 A04 입장 버튼을 준다 */
+export interface AgentNotice {
+  tone: 'info' | 'warning';
+  title: string;
+  description: string | null;
+  /** A04 버튼 글자. 버튼이 없으면 null */
+  joinLabel: string | null;
+  /** 진행 중 표시 (입장 중·재연결 중) */
+  busy: boolean;
+}
+
+export function agentNotice(
+  m: Pick<MeetingDetail, 'meetingStatus' | 'agentStatus' | 'myRole'>,
+): AgentNotice | null {
+  if (m.meetingStatus !== 'ACTIVE' && m.meetingStatus !== 'REGISTERED') return null;
+  const isHost = m.myRole === 'HOST';
+  switch (m.agentStatus) {
+    case 'CONNECTED':
+      return null;
+    case 'DISCONNECTED':
+      return {
+        tone: 'info',
+        title: 'AI 가 아직 회의에 들어오지 않았습니다',
+        description: isHost
+          ? 'AI 를 입장시키면 전사와 AI 답변을 쓸 수 있습니다.'
+          : '회의 관리자가 AI 를 입장시키면 전사와 AI 답변을 쓸 수 있습니다.',
+        joinLabel: isHost ? 'AI 입장' : null,
+        busy: false,
+      };
+    case 'CONNECTING':
+      return {
+        tone: 'info',
+        title: 'AI 가 회의에 들어가는 중입니다',
+        description: null,
+        joinLabel: null,
+        busy: true,
+      };
+    case 'LOBBY':
+      return {
+        tone: 'info',
+        title: 'AI 가 Webex 대기실에서 기다리고 있습니다',
+        description: 'Webex 회의 호스트가 참가자 목록에서 MOA 의 입장을 허용해야 연결됩니다.',
+        joinLabel: null,
+        busy: true,
+      };
+    case 'RECONNECTING':
+      return {
+        tone: 'warning',
+        title: 'AI 연결이 끊겨 다시 연결하는 중입니다',
+        description: '다시 연결되는 동안 전사와 AI 호출이 멈춥니다.',
+        joinLabel: null,
+        busy: true,
+      };
+    case 'FAILED':
+      return {
+        tone: 'warning',
+        title: 'AI 가 회의에 연결하지 못했습니다',
+        description: isHost ? null : '회의 관리자가 AI 를 다시 입장시킬 수 있습니다.',
+        joinLabel: isHost ? '다시 입장' : null,
+        busy: false,
+      };
+  }
 }

@@ -4,17 +4,22 @@ import { paths } from '@/app/paths';
 import { isApiError } from '@/shared/api';
 import type { MeetingDetail } from '@/shared/model';
 import { Button, ConfirmDialog, PageHeader, Screen, StateView, type MenuItem } from '@/shared/ui';
+import { AgentPanel } from './AgentPanel';
 import { CollectionPanel } from './CollectionPanel';
+import { ConnectionBanner } from './ConnectionBanner';
+import { useMeetingLive } from './live/useMeetingLive';
+import { isMeetingLive, type MeetingOutletContext } from './meetingContext';
 import { ConsentScreen } from './ConsentScreen';
 import { MeetingHeader } from './MeetingHeader';
 import styles from './MeetingLayout.module.css';
 import { useConsentMutation, useMeetingDetail, useProject } from './meetingQueries';
+import { agentNotice, collectionNotice } from './meetingStatus';
 
 /**
  * meetings/:meetingId 공통 틀 (B-11). A02 로 회의 상태를 읽고
  * - 진행 중인 회의에 아직 동의하지 않았으면(PENDING) 동의 화면을 먼저 보여 주고
  * - 그 밖에는 회의 머리(상태 줄·탭) + 수집 안내 + 탭 화면(Outlet)을 보여 준다.
- * 상태는 A02 조회 기준이다. W01 실시간 반영은 아직 붙이지 않았다.
+ * 진행 중인 회의는 W01 로 상태·전사·문답을 실시간으로 고친다 (B-12, useMeetingLive).
  */
 export function MeetingLayout() {
   const { meetingId = '' } = useParams();
@@ -75,7 +80,8 @@ function MeetingView({
   const [reconsent, setReconsent] = useState(false);
   const [confirmRevoke, setConfirmRevoke] = useState(false);
   const consent = useConsentMutation(meeting.meetingId);
-  const live = meeting.meetingStatus === 'ACTIVE' || meeting.meetingStatus === 'REGISTERED';
+  const connection = useMeetingLive(meeting);
+  const live = isMeetingLive(meeting);
 
   if (live && (meeting.myConsent === 'PENDING' || reconsent)) {
     return (
@@ -92,13 +98,29 @@ function MeetingView({
       ? [{ label: '음성 수집 동의 철회', danger: true, onSelect: () => setConfirmRevoke(true) }]
       : [];
 
+  // AI 가 연결되지 않았으면 AI 안내를 먼저 보여 준다. 내 동의 문제(다시 동의하기)는 함께 보여 준다
+  const agent = agentNotice(meeting);
+  const collection = collectionNotice(meeting);
+  const showCollection = !!collection && (!agent || collection.reconsent);
+  const showBanner = connection === 'reconnecting' || connection === 'failed';
+  const context: MeetingOutletContext = { meeting };
+
   return (
     <Screen
       header={<MeetingHeader meeting={meeting} projectName={projectName} menuItems={menuItems} />}
+      flush
       bodyClassName={styles.body}
     >
-      {live && <CollectionPanel meeting={meeting} onReconsent={() => setReconsent(true)} />}
-      <Outlet />
+      {(showBanner || agent || showCollection) && (
+        <div className={styles.notices}>
+          <ConnectionBanner state={connection} />
+          {agent && <AgentPanel meeting={meeting} notice={agent} />}
+          {showCollection && (
+            <CollectionPanel meeting={meeting} onReconsent={() => setReconsent(true)} />
+          )}
+        </div>
+      )}
+      <Outlet context={context} />
       <ConfirmDialog
         open={confirmRevoke}
         title="음성 수집 동의를 철회할까요?"

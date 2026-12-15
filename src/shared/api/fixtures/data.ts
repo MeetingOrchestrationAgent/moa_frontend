@@ -65,6 +65,10 @@ export function fixtureMeetingDetail(scenario: FixtureScenario, now = Date.now()
       return { ...d, myRole: 'HOST', collectionStatus: 'PAUSED' };
     case 'agent-lobby':
       return { ...d, myRole: 'HOST', agentStatus: 'LOBBY', collectionStatus: 'STOPPED' };
+    case 'agent-disconnected':
+      return { ...d, myRole: 'HOST', agentStatus: 'DISCONNECTED', collectionStatus: 'STOPPED' };
+    case 'answering':
+      return { ...d, activeInteraction: { interactionId: '502', status: 'GENERATING' } };
     case 'agent-failed':
       return { ...d, agentStatus: 'FAILED', collectionStatus: 'STOPPED' };
     case 'ended':
