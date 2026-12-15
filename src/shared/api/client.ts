@@ -1,4 +1,6 @@
+import { tokenStore } from '@/shared/auth/tokenStore';
 import { env } from '@/shared/config/env';
+import { createFixtureFetch } from './fixtures/fixtureFetch';
 import { ApiError, CLIENT_ERROR_CODES, isApiErrorBody } from './ApiError';
 
 type QueryValue = string | number | boolean | null | undefined;
@@ -18,6 +20,8 @@ export interface ApiClientConfig {
   baseUrl: string;
   /** C-06 개발용 인증 스텁 사용자. 있으면 X-Dev-User 헤더로 보낸다 */
   devUser?: string;
+  /** 로그인 토큰. 있으면 Authorization: Bearer 로 보낸다 (명세 1장 공통 규칙) */
+  getAccessToken?: () => string | null;
   fetch?: typeof fetch;
 }
 
@@ -50,6 +54,8 @@ export function createApiClient(config: ApiClientConfig) {
     const finalHeaders: Record<string, string> = { Accept: 'application/json', ...headers };
     if (body !== undefined) finalHeaders['Content-Type'] = 'application/json';
     if (config.devUser) finalHeaders['X-Dev-User'] = config.devUser;
+    const token = config.getAccessToken?.();
+    if (token) finalHeaders.Authorization = `Bearer ${token}`;
 
     let res: Response;
     try {
@@ -106,5 +112,11 @@ export function createApiClient(config: ApiClientConfig) {
 
 export type ApiClient = ReturnType<typeof createApiClient>;
 
-/** 앱 전역 기본 클라이언트 */
-export const api = createApiClient({ baseUrl: env.apiBaseUrl, devUser: env.devUser });
+/** 앱 전역 기본 클라이언트. 백엔드가 없는 동안 dev 모드는 가짜 응답(fixtures)을 쓴다. */
+export const api = createApiClient({
+  baseUrl: env.apiBaseUrl,
+  devUser: env.devUser,
+  getAccessToken: () => tokenStore.getAccessToken(),
+  // import.meta.env.DEV 를 직접 써야 프로덕션 빌드에서 가짜 응답 코드가 빠진다
+  fetch: import.meta.env.DEV && env.useFixtures ? createFixtureFetch() : undefined,
+});

@@ -1,0 +1,94 @@
+import type { ReactNode } from 'react';
+import { Link, NavLink, type To } from 'react-router';
+import { Avatar } from './Avatar';
+import { IconButton } from './Button';
+import styles from './Header.module.css';
+import { BellIcon, ChevronLeftIcon } from './icons';
+import { MoaMark } from './MoaMark';
+
+export interface AppHeaderProps {
+  /** 내 이름 (아바타 첫 글자) */
+  userName?: string | null;
+  /** 알림 화면 경로. 없으면 알림 버튼을 숨긴다 */
+  notificationsTo?: To;
+  /** 읽지 않은 알림 수 */
+  unreadCount?: number;
+}
+
+/** 로고 헤더 (E-02 프로젝트 목록, E-06 참여 요청) */
+export function AppHeader({ userName, notificationsTo, unreadCount = 0 }: AppHeaderProps) {
+  return (
+    <header className={`${styles.header} ${styles.app}`}>
+      <MoaMark variant="md" />
+      <span className={styles.brand}>MOA</span>
+      <div className={styles.end}>
+        {notificationsTo && (
+          <IconButton
+            to={notificationsTo}
+            label={unreadCount > 0 ? `알림 ${unreadCount}건` : '알림'}
+            className={styles.bell}
+          >
+            <BellIcon />
+            {unreadCount > 0 && <span className={styles.unread} />}
+          </IconButton>
+        )}
+        {userName !== undefined && <Avatar name={userName} size={26} />}
+      </div>
+    </header>
+  );
+}
+
+export interface PageHeaderProps {
+  /** 뒤로가기 링크 */
+  back?: { to: To; label: string };
+  /** 오른쪽 동작 (설정, 더 보기 등 IconButton) */
+  actions?: ReactNode;
+  /** 회의 화면 제목 */
+  title?: ReactNode;
+  /** 제목 아래 줄 (연결 상태, 종료 시각) */
+  subtitle?: ReactNode;
+  /** <Tabs /> */
+  tabs?: ReactNode;
+}
+
+/** 뒤로가기 헤더. 제목·부제·탭은 회의 화면에서만 쓴다. */
+export function PageHeader({ back, actions, title, subtitle, tabs }: PageHeaderProps) {
+  return (
+    <header className={styles.header}>
+      <div className={styles.bar}>
+        {back && (
+          <Link to={back.to} className={styles.back}>
+            <ChevronLeftIcon />
+            <span className={styles.backLabel}>{back.label}</span>
+          </Link>
+        )}
+        {actions && <div className={styles.actions}>{actions}</div>}
+      </div>
+      {(title || subtitle) && (
+        <div className={styles.titleBlock}>
+          {title && <h1 className={styles.title}>{title}</h1>}
+          {subtitle && <div className={styles.subtitle}>{subtitle}</div>}
+        </div>
+      )}
+      {tabs}
+    </header>
+  );
+}
+
+export interface TabItem {
+  to: To;
+  label: string;
+}
+
+/** 화면 전환 탭. 현재 경로와 같은 탭에 aria-current="page" 가 붙는다. */
+export function Tabs({ items, label }: { items: TabItem[]; label: string }) {
+  return (
+    <nav className={styles.tabs} aria-label={label}>
+      {items.map((item) => (
+        <NavLink key={String(item.to)} to={item.to} end className={styles.tab}>
+          {item.label}
+        </NavLink>
+      ))}
+    </nav>
+  );
+}

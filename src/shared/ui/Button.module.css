@@ -1,0 +1,155 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--moa-space-8);
+  border: 1px solid transparent;
+  border-radius: var(--moa-radius-sm);
+  font: inherit;
+  font-weight: var(--moa-font-weight-semibold);
+  letter-spacing: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.12s ease,
+    border-color 0.12s ease;
+}
+
+.button:disabled,
+.button[aria-disabled='true'] {
+  cursor: not-allowed;
+}
+
+/* 크기: 디자인의 28 / 32 / 40 / 44 */
+.sm {
+  height: var(--moa-control-sm);
+  padding: 0 var(--moa-space-10);
+  font-size: var(--moa-font-size-sm);
+}
+.md {
+  height: var(--moa-control-md);
+  padding: 0 var(--moa-space-12);
+  font-size: var(--moa-font-size-md);
+}
+.lg {
+  height: var(--moa-control-lg);
+  padding: 0 var(--moa-space-16);
+  font-size: var(--moa-font-size-md);
+}
+.xl {
+  height: var(--moa-control-xl);
+  padding: 0 var(--moa-space-20);
+  font-size: var(--moa-font-size-base);
+}
+
+.block {
+  display: flex;
+  width: 100%;
+}
+
+.pill {
+  border-radius: var(--moa-radius-pill);
+}
+
+/* 흰 버튼: 주요 동작 */
+.primary {
+  background: var(--moa-color-white);
+  color: var(--moa-color-on-white);
+}
+.primary:hover:not(:disabled) {
+  background: var(--moa-color-text-body);
+}
+
+/* 회색 면 버튼: 보조 동작 */
+.secondary {
+  background: var(--moa-color-elevated);
+  border-color: var(--moa-color-border);
+  color: var(--moa-color-text);
+  font-weight: var(--moa-font-weight-medium);
+}
+.secondary:hover:not(:disabled) {
+  background: var(--moa-color-hover);
+}
+
+/* 테두리만: E-01 회원가입 */
+.outline {
+  background: transparent;
+  border-color: var(--moa-color-text-subtle);
+  color: var(--moa-color-white);
+}
+.outline:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/* 빨간 면: 삭제 확정 */
+.danger {
+  background: var(--moa-color-danger);
+  color: var(--moa-color-white);
+}
+.danger:hover:not(:disabled) {
+  background: #b91c1c;
+}
+
+/* 빨간 테두리: 위험 영역의 진입 버튼 */
+.dangerOutline {
+  background: transparent;
+  border-color: var(--moa-color-danger);
+  color: var(--moa-color-danger-text);
+}
+.dangerOutline:hover:not(:disabled) {
+  background: rgba(220, 38, 38, 0.1);
+}
+
+/* 글자만: 초대 취소 등 */
+.ghost {
+  background: transparent;
+  color: var(--moa-color-text-muted);
+  font-weight: var(--moa-font-weight-medium);
+}
+.ghost:hover:not(:disabled) {
+  color: var(--moa-color-text);
+}
+
+/* 비활성: 디자인의 '소유자 삭제' 버튼 */
+.button:disabled,
+.button[aria-disabled='true'] {
+  background: transparent;
+  border-color: var(--moa-color-fill);
+  color: var(--moa-color-text-disabled);
+}
+.ghost:disabled {
+  border-color: transparent;
+}
+
+.icon {
+  display: inline-flex;
+  flex: none;
+}
+
+/* 32×32 아이콘 버튼 */
+.iconButton {
+  flex: none;
+  width: var(--moa-control-md);
+  height: var(--moa-control-md);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  padding: 0;
+  border: 0;
+  border-radius: var(--moa-radius-sm);
+  background: transparent;
+  color: var(--moa-color-text-muted);
+  cursor: pointer;
+  text-decoration: none;
+}
+.iconButton:hover {
+  background: var(--moa-color-hover);
+  color: var(--moa-color-text);
+}
+.iconButton:disabled {
+  cursor: not-allowed;
+  color: var(--moa-color-text-disabled);
+  background: transparent;
+}

@@ -1,0 +1,111 @@
+.avatar {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--moa-color-border);
+  color: var(--moa-color-text);
+  font-weight: var(--moa-font-weight-semibold);
+  line-height: 1;
+  user-select: none;
+}
+
+/* 크기: 디자인의 18 / 26 / 28 / 32 / 36 */
+.s18 {
+  width: 18px;
+  height: 18px;
+  font-size: var(--moa-font-size-2xs);
+}
+.s26 {
+  width: 26px;
+  height: 26px;
+  font-size: var(--moa-font-size-xs);
+  background: var(--moa-color-fill); /* 헤더의 내 계정 */
+}
+.s28 {
+  width: 28px;
+  height: 28px;
+  font-size: var(--moa-font-size-sm);
+}
+.s32 {
+  width: 32px;
+  height: 32px;
+  font-size: var(--moa-font-size-md);
+}
+.s36 {
+  width: 36px;
+  height: 36px;
+  font-size: var(--moa-font-size-base);
+}
+
+/* 미확인 화자: 점선 원 + 물음표 */
+.unknown {
+  background: transparent;
+  border: 1px dashed var(--moa-color-text-subtle);
+  color: var(--moa-color-text-muted);
+  font-weight: var(--moa-font-weight-regular);
+}
+.unknown.s18 {
+  width: 16px;
+  height: 16px;
+}
+
+/* 겹친 아바타 묶음 (프로젝트 상세 멤버) */
+.stack {
+  display: inline-flex;
+  margin-left: 2px;
+}
+.stack > .avatar {
+  box-shadow: 0 0 0 2px var(--moa-color-bg);
+}
+.stack > .avatar + .avatar {
+  margin-left: -6px;
+}
+
+/* 이름 칩: 24px 알약 안에 18px 아바타 + 이름 */
+.chip {
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--moa-space-6);
+  padding: 0 9px 0 3px;
+  border: 1px solid var(--moa-color-border);
+  border-radius: var(--moa-radius-lg);
+  background: var(--moa-color-elevated);
+  color: var(--moa-color-text);
+  font-size: var(--moa-font-size-sm);
+  font-weight: var(--moa-font-weight-medium);
+  white-space: nowrap;
+}
+.chipUnknown {
+  border-style: dashed;
+  background: transparent;
+  color: var(--moa-color-text-muted);
+}
+.chipNote {
+  color: var(--moa-color-text-subtle);
+  font-weight: var(--moa-font-weight-regular);
+}
+
+/* 상태 점 */
+.dot {
+  flex: none;
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+.dotLg {
+  width: 7px;
+  height: 7px;
+}
+.success {
+  background: var(--moa-color-success);
+}
+.danger {
+  background: var(--moa-color-danger-dot);
+}
+.neutral {
+  background: var(--moa-color-text-subtle);
+}

@@ -51,6 +51,27 @@ describe('createApiClient', () => {
     });
   });
 
+  it('토큰이 있으면 Authorization Bearer 헤더를 보낸다', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(204));
+    let token: string | null = 'tok-1';
+    const client = createApiClient({
+      baseUrl: '/api',
+      getAccessToken: () => token,
+      fetch: fetchMock,
+    });
+
+    await client.get('/v1/users/me');
+    token = null;
+    await client.get('/v1/users/me');
+
+    expect((fetchMock.mock.calls[0]![1] as RequestInit).headers).toMatchObject({
+      Authorization: 'Bearer tok-1',
+    });
+    expect((fetchMock.mock.calls[1]![1] as RequestInit).headers).not.toHaveProperty(
+      'Authorization',
+    );
+  });
+
   it('C-05 오류 본문을 ApiError 로 바꾼다', async () => {
     const fetchMock = vi
       .fn()
