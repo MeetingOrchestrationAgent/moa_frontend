@@ -2,4 +2,5 @@ export * from './status';
 export type { TranscriptSegment } from './transcript';
 export type { User } from './user';
 export { displayName } from './user';
-export type { Meeting } from './meeting';
+export type { Meeting, MeetingDetail } from './meeting';
+export type { Project } from './project';

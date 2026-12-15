@@ -69,6 +69,16 @@
   color: var(--moa-color-text);
 }
 
+.backButton {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: var(--moa-font-size-md);
+  font-weight: var(--moa-font-weight-medium);
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+
 .backLabel {
   overflow: hidden;
   text-overflow: ellipsis;

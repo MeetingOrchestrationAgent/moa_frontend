@@ -3,7 +3,13 @@
  * 백엔드 없이 진입 분기와 오류 화면을 확인하는 용도다.
  */
 export const FIXTURE_SCENARIOS = {
-  member: '로그인 후 진행 중인 회의 (기본)',
+  member: '참석자 · 동의함 · 음성 수집 중 (기본)',
+  host: '회의 관리자 · 수집 전 (시작 버튼)',
+  'consent-pending': '참석자 · 아직 동의 전 → 동의 화면',
+  'waiting-others': '회의 관리자 · 미동의 참석자가 있어 대기',
+  paused: '회의 관리자 · 수집 일시중지',
+  'agent-lobby': 'AI 가 Webex 대기실에서 입장 허용 대기',
+  'agent-failed': 'AI 연결 실패',
   ended: '연결된 회의가 이미 종료됨',
   unregistered: '이 Webex 회의가 MOA 에 등록되지 않음 (A03 404)',
   forbidden: '프로젝트 멤버가 아님 (A03 403)',
