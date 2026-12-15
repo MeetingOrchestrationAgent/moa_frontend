@@ -1,16 +1,17 @@
 import { paths } from '@/app/paths';
 import { isApiError } from '@/shared/api';
-import type { Meeting, User } from '@/shared/model';
+import { needsSignup, type Meeting, type User } from '@/shared/model';
 import type { WebexContext } from '@/shared/webex/context';
 import { isWebexContextError } from '@/shared/webex/WebexContextError';
 
 /**
- * B-10 진입 순서: Webex 회의 정보(E02·E03) → 로그인 확인(U04) → 현재 회의 조회(A03).
+ * B-10 진입 순서: Webex 회의 정보(E02·E03) → 로그인 확인(U04) → 약관 동의 확인(B-13) → 현재 회의 조회(A03).
  * 화면 이동은 entryRedirect 가 정하고, 이동하지 않는 결과는 진입 화면이 상태로 보여 준다.
  */
 export type EntryResult =
   | { kind: 'outside-webex'; error: unknown }
   | { kind: 'login'; reason: 'no-token' | 'expired' }
+  | { kind: 'signup'; user: User }
   | { kind: 'meeting'; context: WebexContext; user: User; meeting: Meeting }
   | { kind: 'unregistered'; context: WebexContext; user: User }
   | { kind: 'forbidden'; error: unknown }
@@ -45,6 +46,9 @@ export async function resolveEntry(deps: EntryDeps, signal?: AbortSignal): Promi
     return { kind: 'error', error };
   }
 
+  // 처음 로그인한 사용자는 약관 동의(회원가입)를 먼저 마친다
+  if (needsSignup(user)) return { kind: 'signup', user };
+
   try {
     const meeting = await deps.findMeeting(context.meeting.id, signal);
     return meeting
@@ -65,6 +69,8 @@ export function entryRedirect(result: EntryResult): string | null {
   switch (result.kind) {
     case 'login':
       return paths.embedded.login;
+    case 'signup':
+      return paths.embedded.signupConsent;
     case 'meeting':
       // 종료된 회의는 요약(E-05), 진행 중이면 AI 채팅(E-03)
       return result.meeting.meetingStatus === 'ENDED'

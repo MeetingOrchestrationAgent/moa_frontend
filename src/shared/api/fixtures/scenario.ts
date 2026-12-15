@@ -14,6 +14,7 @@ export const FIXTURE_SCENARIOS = {
   answering: '참석자 · 내 채팅 질문에 답변 생성 중',
   'realtime-drop': '실시간 연결이 몇 초 뒤 한 번 끊김 (재연결 확인)',
   ended: '연결된 회의가 이미 종료됨',
+  'new-user': '처음 로그인한 사용자 · 약관 동의 전 → 회원가입',
   unregistered: '이 Webex 회의가 MOA 에 등록되지 않음 (A03 404)',
   forbidden: '프로젝트 멤버가 아님 (A03 403)',
   expired: '저장된 토큰이 만료됨 (U04 401)',

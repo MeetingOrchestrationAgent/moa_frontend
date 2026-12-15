@@ -9,6 +9,7 @@ export const fixtureUser: User = {
   email: 'jihoon.kim@company.com',
   authProvider: 'WEBEX',
   createdAt: '2026-10-27T01:00:00Z',
+  termsAgreedAt: '2026-10-27T01:00:00Z',
 };
 
 export const fixtureProject: Project = {

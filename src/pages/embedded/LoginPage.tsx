@@ -4,19 +4,28 @@ import { paths } from '@/app/paths';
 import { startWebexLogin } from '@/shared/auth/login';
 import { env } from '@/shared/config/env';
 import { Button, VideoIcon } from '@/shared/ui';
+import { TermsDialog } from './signup/TermsDialog';
 import styles from './LoginPage.module.css';
 
-type LoginState = { status: 'idle' } | { status: 'pending' } | { status: 'error'; message: string };
+type LoginState =
+  | { status: 'idle' }
+  | { status: 'pending'; via: 'login' | 'signup' }
+  | { status: 'error'; message: string };
 
-/** E-01 MOA 시작하기. 로그인은 U01 → Webex 인가 → /auth/complete → 진입 화면으로 돌아온다. */
+/**
+ * E-01 MOA 시작하기. 로그인은 U01 → Webex 인가 → /auth/complete → 진입 화면으로 돌아온다.
+ * 회원가입도 같은 Webex 로그인으로 시작한다. 명세상 첫 로그인(U02)에서 사용자가 만들어지고,
+ * 약관에 아직 동의하지 않았으면 진입 화면이 약관 동의(E-01a)로 보낸다 (B-13).
+ */
 export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const expired = (location.state as { loginReason?: string } | null)?.loginReason === 'expired';
   const [state, setState] = useState<LoginState>({ status: 'idle' });
+  const [doc, setDoc] = useState<string | null>(null);
 
-  async function login() {
-    setState({ status: 'pending' });
+  async function login(via: 'login' | 'signup') {
+    setState({ status: 'pending', via });
     try {
       await startWebexLogin(env.loginMode, paths.embedded.entry);
       // 새 창 로그인이 끝나면 진입 화면에서 다시 확인한다 (redirect 는 여기까지 오지 않는다)
@@ -30,6 +39,12 @@ export function LoginPage() {
   }
 
   const pending = state.status === 'pending';
+  const pendingLabel = (via: 'login' | 'signup') =>
+    state.status === 'pending' && state.via === via
+      ? env.loginMode === 'popup'
+        ? '새 창에서 로그인하는 중…'
+        : 'Webex 로그인으로 이동하는 중…'
+      : null;
 
   return (
     <div className={styles.page}>
@@ -63,18 +78,22 @@ export function LoginPage() {
             pill
             block
             icon={<VideoIcon />}
-            onClick={() => void login()}
+            onClick={() => void login('login')}
             disabled={pending}
             aria-busy={pending}
           >
-            {pending && env.loginMode === 'popup'
-              ? '새 창에서 로그인하는 중…'
-              : pending
-                ? 'Webex 로그인으로 이동하는 중…'
-                : 'Webex 계정으로 로그인하기'}
+            {pendingLabel('login') ?? 'Webex 계정으로 로그인하기'}
           </Button>
-          <Button variant="outline" size="xl" pill block to={paths.embedded.signupConsent}>
-            Webex 계정으로 회원가입하기
+          <Button
+            variant="outline"
+            size="xl"
+            pill
+            block
+            onClick={() => void login('signup')}
+            disabled={pending}
+            aria-busy={pending}
+          >
+            {pendingLabel('signup') ?? 'Webex 계정으로 회원가입하기'}
           </Button>
           {expired && state.status === 'idle' && (
             <p className={styles.notice} role="status">
@@ -89,10 +108,20 @@ export function LoginPage() {
         </div>
       </main>
 
-      {/* TODO(B-13): 약관 화면이 정해지면 연결한다. 지금은 문서 주소가 없다. */}
       <p className={styles.footer}>
-        <a href="#terms">이용약관</a> · <a href="#privacy">개인정보 처리방침</a>
+        <button type="button" className={styles.footerLink} onClick={() => setDoc('이용약관')}>
+          이용약관
+        </button>{' '}
+        ·{' '}
+        <button
+          type="button"
+          className={styles.footerLink}
+          onClick={() => setDoc('개인정보 처리방침')}
+        >
+          개인정보 처리방침
+        </button>
       </p>
+      <TermsDialog title={doc} onClose={() => setDoc(null)} />
     </div>
   );
 }
