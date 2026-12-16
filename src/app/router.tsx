@@ -40,25 +40,31 @@ const embeddedScreens: RouteObject[] = [
         Component: m.SignupDonePage,
       })),
   },
-  placeholder('projects', { code: 'E-02', title: '프로젝트', task: 'B-15', header: 'app' }),
-  placeholder('projects/:projectId', {
-    code: 'E-02b',
-    title: '프로젝트 상세',
-    task: 'B-15',
-    header: 'back',
-  }),
-  placeholder('projects/:projectId/members', {
-    code: 'E-02c',
-    title: '프로젝트 멤버',
-    task: 'B-15',
-    header: 'back',
-  }),
-  placeholder('projects/:projectId/settings', {
-    code: 'E-02d',
-    title: '프로젝트 설정',
-    task: 'B-15',
-    header: 'back',
-  }),
+  // 프로젝트 목록·상세·멤버·설정 (B-15)
+  {
+    path: 'projects',
+    lazy: () =>
+      import('@/pages/embedded/project/ProjectsPage').then((m) => ({ Component: m.ProjectsPage })),
+  },
+  {
+    path: 'projects/:projectId',
+    lazy: () =>
+      import('@/pages/embedded/project/ProjectDetailPage').then((m) => ({
+        Component: m.ProjectDetailPage,
+      })),
+  },
+  {
+    path: 'projects/:projectId/members',
+    lazy: () =>
+      import('@/pages/embedded/project/MembersPage').then((m) => ({ Component: m.MembersPage })),
+  },
+  {
+    path: 'projects/:projectId/settings',
+    lazy: () =>
+      import('@/pages/embedded/project/ProjectSettingsPage').then((m) => ({
+        Component: m.ProjectSettingsPage,
+      })),
+  },
   placeholder('projects/:projectId/join', {
     code: 'E-06',
     title: '프로젝트 참여 요청',

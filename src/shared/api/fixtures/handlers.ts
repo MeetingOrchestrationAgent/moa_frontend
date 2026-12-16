@@ -1,10 +1,25 @@
 import type { FixtureScenario } from './scenario';
 import type { MeetingDetail } from '@/shared/model';
 import { isInteractionFinished } from '@/shared/model';
-import { FIXTURE_LOGIN_TICKET, fixtureProject } from './data';
+import { FIXTURE_LOGIN_TICKET } from './data';
+import { endedInteractions, endedTranscripts, readySummary, SUMMARY_TEXT } from './endedData';
 import { fixtureParticipants } from './liveData';
 import { cancel, createInteraction, live, startAgentJoin } from './liveStore';
 import { readFixtureMeeting, updateFixtureMeeting } from './meetingStore';
+import {
+  addProject,
+  dropMember,
+  dropProject,
+  findProject,
+  fixtureMeetingById,
+  isCurrentMeeting,
+  isRegistered,
+  patchProject,
+  projectMeetings,
+  projectState,
+  registerCurrentMeeting,
+  toMeeting,
+} from './projectStore';
 import { agreeFixtureTerms, readFixtureUser } from './userStore';
 
 export interface FixtureRequest {
@@ -96,17 +111,18 @@ export const fixtureHandlers: FixtureHandler[] = [
       const denied = requireAuth(req);
       if (denied) return denied;
       switch (req.scenario) {
-        case 'unregistered':
-          return error(
-            404,
-            'MEETING_NOT_FOUND',
-            '이 회의는 아직 MOA 프로젝트에 연결되지 않았습니다.',
-          );
         case 'forbidden':
           return error(403, 'FORBIDDEN', '이 회의의 프로젝트 멤버가 아닙니다.');
         case 'server-error':
           return error(500, 'INTERNAL_ERROR', '서버에서 요청을 처리하지 못했습니다.');
         default:
+          if (!isRegistered(req.scenario)) {
+            return error(
+              404,
+              'MEETING_NOT_FOUND',
+              '이 회의는 아직 MOA 프로젝트에 연결되지 않았습니다.',
+            );
+          }
           return { status: 200, body: toMeeting(readFixtureMeeting(req.scenario)) };
       }
     },
@@ -124,10 +140,8 @@ export const fixtureHandlers: FixtureHandler[] = [
       if (req.scenario === 'server-error') {
         return error(500, 'INTERNAL_ERROR', '서버에서 요청을 처리하지 못했습니다.');
       }
-      const detail = readFixtureMeeting(req.scenario);
-      if (req.params.meetingId !== detail.meetingId) {
-        return error(404, 'MEETING_NOT_FOUND', '회의를 찾을 수 없습니다.');
-      }
+      const detail = fixtureMeetingById(req.scenario, req.params.meetingId!);
+      if (!detail) return error(404, 'MEETING_NOT_FOUND', '회의를 찾을 수 없습니다.');
       return { status: 200, body: detail };
     },
   },
@@ -138,10 +152,138 @@ export const fixtureHandlers: FixtureHandler[] = [
     respond: (req) => {
       const denied = requireAuth(req);
       if (denied) return denied;
-      if (req.params.projectId !== fixtureProject.projectId) {
-        return error(404, 'PROJECT_NOT_FOUND', '프로젝트를 찾을 수 없습니다.');
+      const project = findProject(req.scenario, req.params.projectId!);
+      if (!project) return error(404, 'PROJECT_NOT_FOUND', '프로젝트를 찾을 수 없습니다.');
+      return { status: 200, body: project };
+    },
+  },
+  // P02. 내 프로젝트 목록 (페이지 크기만큼 자른다)
+  {
+    method: 'GET',
+    path: '/v1/projects',
+    respond: (req) => {
+      const denied = requireAuth(req);
+      if (denied) return denied;
+      if (req.scenario === 'server-error') {
+        return error(500, 'INTERNAL_ERROR', '서버에서 요청을 처리하지 못했습니다.');
       }
-      return { status: 200, body: fixtureProject };
+      return { status: 200, body: page(projectState(req.scenario).projects, req) };
+    },
+  },
+  // P01. 프로젝트 만들기
+  {
+    method: 'POST',
+    path: '/v1/projects',
+    respond: (req) => {
+      const denied = requireAuth(req);
+      if (denied) return denied;
+      const name = nameOf(req);
+      if (typeof name !== 'string') return name;
+      return { status: 201, body: addProject(req.scenario, name) };
+    },
+  },
+  // P04. 이름 변경 (OWNER·ADMIN)
+  {
+    method: 'PATCH',
+    path: '/v1/projects/:projectId',
+    respond: (req) => {
+      const denied = requireAuth(req);
+      if (denied) return denied;
+      const project = findProject(req.scenario, req.params.projectId!);
+      if (!project) return error(404, 'PROJECT_NOT_FOUND', '프로젝트를 찾을 수 없습니다.');
+      if (project.myRole === 'MEMBER') {
+        return error(403, 'FORBIDDEN', '프로젝트 소유자와 관리자만 이름을 바꿀 수 있습니다.');
+      }
+      const name = nameOf(req);
+      if (typeof name !== 'string') return name;
+      return { status: 200, body: patchProject(req.scenario, project.projectId, name) };
+    },
+  },
+  // P09. 프로젝트 삭제 (OWNER)
+  {
+    method: 'DELETE',
+    path: '/v1/projects/:projectId',
+    respond: (req) => {
+      const denied = requireAuth(req);
+      if (denied) return denied;
+      const project = findProject(req.scenario, req.params.projectId!);
+      if (!project) return error(404, 'PROJECT_NOT_FOUND', '프로젝트를 찾을 수 없습니다.');
+      if (project.myRole !== 'OWNER') {
+        return error(403, 'FORBIDDEN', '프로젝트 소유자만 삭제할 수 있습니다.');
+      }
+      dropProject(req.scenario, project.projectId);
+      return { status: 204 };
+    },
+  },
+  // P06. 멤버 목록
+  {
+    method: 'GET',
+    path: '/v1/projects/:projectId/members',
+    respond: (req) => {
+      const denied = requireAuth(req);
+      if (denied) return denied;
+      const project = findProject(req.scenario, req.params.projectId!);
+      if (!project) return error(404, 'PROJECT_NOT_FOUND', '프로젝트를 찾을 수 없습니다.');
+      const members = projectState(req.scenario).members.get(project.projectId) ?? [];
+      return { status: 200, body: page(members, req) };
+    },
+  },
+  // P10. 멤버 삭제 (OWNER, 소유자 삭제 불가)
+  {
+    method: 'DELETE',
+    path: '/v1/projects/:projectId/members/:userId',
+    respond: (req) => {
+      const denied = requireAuth(req);
+      if (denied) return denied;
+      const project = findProject(req.scenario, req.params.projectId!);
+      if (!project) return error(404, 'PROJECT_NOT_FOUND', '프로젝트를 찾을 수 없습니다.');
+      if (project.myRole !== 'OWNER') {
+        return error(403, 'FORBIDDEN', '프로젝트 소유자만 멤버를 삭제할 수 있습니다.');
+      }
+      const members = projectState(req.scenario).members.get(project.projectId) ?? [];
+      const target = members.find((m) => m.userId === req.params.userId);
+      if (!target) return error(404, 'MEMBER_NOT_FOUND', '멤버를 찾을 수 없습니다.');
+      if (target.role === 'OWNER') {
+        return error(409, 'CANNOT_REMOVE_OWNER', '프로젝트 소유자는 삭제할 수 없습니다.');
+      }
+      dropMember(req.scenario, project.projectId, target.userId);
+      return { status: 204 };
+    },
+  },
+  // A10. 프로젝트 회의 목록
+  {
+    method: 'GET',
+    path: '/v1/projects/:projectId/meetings',
+    respond: (req) => {
+      const denied = requireAuth(req);
+      if (denied) return denied;
+      const project = findProject(req.scenario, req.params.projectId!);
+      if (!project) return error(404, 'PROJECT_NOT_FOUND', '프로젝트를 찾을 수 없습니다.');
+      return { status: 200, body: page(projectMeetings(req.scenario, project.projectId), req) };
+    },
+  },
+  // A01. 지금 Webex 회의를 프로젝트에 등록
+  {
+    method: 'POST',
+    path: '/v1/projects/:projectId/meetings',
+    respond: (req) => {
+      const denied = requireAuth(req);
+      if (denied) return denied;
+      const project = findProject(req.scenario, req.params.projectId!);
+      if (!project) return error(404, 'PROJECT_NOT_FOUND', '프로젝트를 찾을 수 없습니다.');
+      const body = (req.body ?? {}) as { webexMeetingRef?: string; title?: string };
+      if (!body.webexMeetingRef || !body.title?.trim()) {
+        return error(400, 'INVALID_REQUEST', 'webexMeetingRef 와 title 이 필요합니다.');
+      }
+      if (isRegistered(req.scenario)) {
+        return {
+          ...error(409, 'MEETING_EXISTS', '이미 프로젝트에 연결된 회의입니다.'),
+        };
+      }
+      return {
+        status: 201,
+        body: registerCurrentMeeting(req.scenario, project.projectId, body.title.trim()),
+      };
     },
   },
   // A04. AI 입장. 처리 중이면 202, 이미 연결됐으면 200
@@ -203,7 +345,8 @@ export const fixtureHandlers: FixtureHandler[] = [
       const key = req.headers.get('Idempotency-Key');
       if (!key) return error(400, 'INVALID_REQUEST', 'Idempotency-Key 헤더가 필요합니다.');
       const s = live(req.scenario);
-      const m = readFixtureMeeting(req.scenario);
+      const m = fixtureMeetingById(req.scenario, req.params.meetingId!);
+      if (!m) return error(404, 'MEETING_NOT_FOUND', '회의를 찾을 수 없습니다.');
       const accepted = (i: { interactionId: string }) => {
         const x = s.interactions.find((y) => y.interactionId === i.interactionId)!;
         return {
@@ -224,7 +367,12 @@ export const fixtureHandlers: FixtureHandler[] = [
       if (m.meetingStatus === 'ENDED' && body?.channel !== 'CHAT') {
         return error(409, 'MEETING_ALREADY_ENDED', '회의가 종료되어 음성 호출은 쓸 수 없습니다.');
       }
-      if (m.activeInteraction && !isInteractionFinished(m.activeInteraction.status)) {
+      const busy = otherMeeting(req)
+        ? s.interactions.some(
+            (i) => i.meetingId === m.meetingId && !isInteractionFinished(i.status),
+          )
+        : m.activeInteraction && !isInteractionFinished(m.activeInteraction.status);
+      if (busy) {
         return error(409, 'INTERACTION_IN_PROGRESS', '다른 질문에 답하는 중입니다.');
       }
       if (body?.channel === 'CHAT') {
@@ -245,6 +393,7 @@ export const fixtureHandlers: FixtureHandler[] = [
         body.channel,
         body.channel === 'CHAT' ? body.questionText!.trim() : null,
         m.myParticipantId,
+        m.meetingId,
       );
       s.idempotency.set(key, created.interactionId);
       return accepted(created);
@@ -284,7 +433,7 @@ export const fixtureHandlers: FixtureHandler[] = [
     respond: (req) => {
       const denied = requireAuth(req);
       if (denied) return denied;
-      const items = live(req.scenario).interactions.map((i) => {
+      const items = interactionsOf(req).map((i) => {
         const rest: Partial<typeof i> = { ...i };
         delete rest.evidence;
         return rest;
@@ -299,9 +448,7 @@ export const fixtureHandlers: FixtureHandler[] = [
     respond: (req) => {
       const denied = requireAuth(req);
       if (denied) return denied;
-      const i = live(req.scenario).interactions.find(
-        (x) => x.interactionId === req.params.interactionId,
-      );
+      const i = interactionsOf(req).find((x) => x.interactionId === req.params.interactionId);
       if (!i) return error(404, 'INTERACTION_NOT_FOUND', '질문을 찾을 수 없습니다.');
       return { status: 200, body: { ...i, evidence: [...i.evidence] } };
     },
@@ -318,7 +465,10 @@ export const fixtureHandlers: FixtureHandler[] = [
       }
       const after = Number(req.query.get('afterSeq') ?? 0);
       const size = Number(req.query.get('size') ?? 100);
-      const rest = live(req.scenario).transcripts.filter((t) => t.seq > after);
+      const all = otherMeeting(req)
+        ? endedTranscripts().map((t) => ({ ...t, meetingId: req.params.meetingId! }))
+        : live(req.scenario).transcripts;
+      const rest = all.filter((t) => t.seq > after);
       const items = rest.slice(0, size);
       return {
         status: 200,
@@ -333,6 +483,16 @@ export const fixtureHandlers: FixtureHandler[] = [
     respond: (req) => {
       const denied = requireAuth(req);
       if (denied) return denied;
+      if (otherMeeting(req)) {
+        const m = fixtureMeetingById(req.scenario, req.params.meetingId!);
+        return {
+          status: 200,
+          body:
+            m?.meetingStatus === 'ENDED'
+              ? readySummary(SUMMARY_TEXT)
+              : { status: 'NOT_REQUESTED', summary: null, errorCode: null },
+        };
+      }
       return { status: 200, body: live(req.scenario).summary };
     },
   },
@@ -408,18 +568,33 @@ export const fixtureHandlers: FixtureHandler[] = [
   },
 ];
 
-function toMeeting(d: MeetingDetail) {
-  return {
-    meetingId: d.meetingId,
-    projectId: d.projectId,
-    webexMeetingId: d.webexMeetingId,
-    title: d.title,
-    meetingStatus: d.meetingStatus,
-    agentStatus: d.agentStatus,
-    startedAt: d.startedAt,
-    endedAt: d.endedAt,
-    rawTranscriptDeleteAt: d.rawTranscriptDeleteAt,
-  };
+/** 커서는 다음 항목의 위치(숫자 문자열) */
+function page<T>(items: T[], req: FixtureRequest) {
+  const size = Number(req.query.get('size') ?? 20);
+  const from = Number(req.query.get('cursor') ?? 0);
+  const next = from + size;
+  return { items: items.slice(from, next), nextCursor: next < items.length ? String(next) : null };
+}
+
+/** P01·P04 이름: 앞뒤 공백 제거, 1–40자 */
+function nameOf(req: FixtureRequest): string | FixtureResponse {
+  const name = String((req.body as { name?: unknown } | undefined)?.name ?? '').trim();
+  if (!name) return error(400, 'INVALID_REQUEST', '프로젝트 이름을 입력해 주세요.');
+  if (name.length > 40)
+    return error(400, 'INVALID_REQUEST', '프로젝트 이름은 40자까지 쓸 수 있습니다.');
+  return name;
+}
+
+/** 지금 Webex 회의가 아닌 회의(프로젝트 목록의 지난 회의)의 전사·문답·요약 */
+const otherMeeting = (req: FixtureRequest) =>
+  req.params.meetingId !== undefined && !isCurrentMeeting(req.scenario, req.params.meetingId);
+
+/** 이 회의의 문답. 지난 회의는 종료된 회의 예시 + 이번에 물어본 것 */
+function interactionsOf(req: FixtureRequest) {
+  const id = req.params.meetingId!;
+  const mine = live(req.scenario).interactions.filter((i) => i.meetingId === id);
+  if (!otherMeeting(req)) return mine;
+  return [...endedInteractions('ended').map((i) => ({ ...i, meetingId: id })), ...mine];
 }
 
 function collectionBody(d: MeetingDetail) {

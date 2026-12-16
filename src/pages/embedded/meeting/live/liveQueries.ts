@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { isApiError } from '@/shared/api';
+import { isApiError, loadAllPages } from '@/shared/api';
 import {
   askQuestion,
   cancelInteraction,
@@ -61,27 +61,13 @@ export function useTranscripts(meetingId: string, enabled = true) {
   });
 }
 
-async function loadAll<T>(
-  load: (cursor: string | null) => Promise<{ items: T[]; nextCursor: string | null }>,
-) {
-  const items: T[] = [];
-  let cursor: string | null = null;
-  for (let i = 0; i < MAX_PAGES; i += 1) {
-    const page = await load(cursor);
-    items.push(...page.items);
-    if (!page.nextCursor) break;
-    cursor = page.nextCursor;
-  }
-  return items;
-}
-
 /** A14. 이벤트가 상태를 고치고, 모르는 문답이나 끝난 문답이 생기면 다시 읽는다 */
 export function useInteractions(meetingId: string, { poll = false } = {}) {
   return useQuery({
     queryKey: liveKeys.interactions(meetingId),
     queryFn: async ({ signal }) =>
       sortInteractions(
-        await loadAll((cursor) => listInteractions(meetingId, { cursor, size: 50 }, signal)),
+        await loadAllPages((cursor) => listInteractions(meetingId, { cursor, size: 50 }, signal)),
       ),
     staleTime: Infinity,
     // poll: 실시간 연결이 없는 화면(종료된 회의)은 끝나지 않은 답변이 있는 동안 2초마다 다시 읽는다
@@ -105,7 +91,7 @@ export function useParticipants(meetingId: string) {
   return useQuery({
     queryKey: liveKeys.participants(meetingId),
     queryFn: ({ signal }) =>
-      loadAll((cursor) => listParticipants(meetingId, { cursor, size: 100 }, signal)),
+      loadAllPages((cursor) => listParticipants(meetingId, { cursor, size: 100 }, signal)),
     select: (list: Participant[]) => new Map(list.map((p) => [p.participantId, p])),
     staleTime: 60_000,
   });

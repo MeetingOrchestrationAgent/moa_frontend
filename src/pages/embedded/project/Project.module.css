@@ -1,0 +1,389 @@
+/* E-02 · E-02b · E-02c · E-02d 공통 */
+.page {
+  gap: var(--moa-space-20);
+}
+
+.list {
+  gap: var(--moa-space-12);
+  padding-top: var(--moa-space-20);
+}
+
+.detail {
+  gap: var(--moa-space-20);
+  padding-top: var(--moa-space-4);
+}
+
+.settings {
+  gap: var(--moa-space-28);
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--moa-space-12);
+}
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--moa-space-4);
+}
+
+.h1 {
+  margin: 0;
+  font-size: var(--moa-font-size-2xl);
+  font-weight: var(--moa-font-weight-semibold);
+  letter-spacing: var(--moa-letter-spacing-tight);
+  overflow-wrap: anywhere;
+}
+
+.lead {
+  margin: 0;
+  font-size: var(--moa-font-size-md);
+  color: var(--moa-color-text-muted);
+  line-height: var(--moa-line-height-base);
+  word-break: keep-all;
+}
+
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--moa-space-8);
+  padding: var(--moa-space-10) var(--moa-space-12);
+  border-radius: var(--moa-radius-sm);
+  background: var(--moa-color-elevated);
+  font-size: var(--moa-font-size-md);
+  line-height: var(--moa-line-height-base);
+  word-break: keep-all;
+}
+
+.notice svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--moa-color-text-muted);
+}
+
+/* 목록 행 (E-02 프로젝트) */
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.projectRow {
+  display: flex;
+  align-items: center;
+  gap: var(--moa-space-12);
+  padding: var(--moa-space-14) var(--moa-space-4);
+  border-bottom: 1px solid var(--moa-color-divider);
+  color: var(--moa-color-text);
+  text-decoration: none;
+}
+
+.rows > li:last-child .projectRow {
+  border-bottom: 0;
+}
+
+.projectRow:hover .rowTitle {
+  text-decoration: underline;
+}
+
+.projectRow > svg,
+.membersCard > svg {
+  flex: none;
+  color: var(--moa-color-text-subtle);
+}
+
+.rowText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--moa-space-2);
+}
+
+.rowTitle {
+  font-weight: var(--moa-font-weight-semibold);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rowMeta {
+  font-size: var(--moa-font-size-sm);
+  color: var(--moa-color-text-subtle);
+}
+
+.more {
+  align-self: center;
+}
+
+/* 섹션 머리 "멤버 5" */
+.sectionHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 28px;
+}
+
+.sectionTitle {
+  display: flex;
+  align-items: baseline;
+  gap: var(--moa-space-6);
+}
+
+.h2 {
+  margin: 0;
+  font-size: var(--moa-font-size-base);
+  font-weight: var(--moa-font-weight-semibold);
+}
+
+.count {
+  font-size: var(--moa-font-size-sm);
+  color: var(--moa-color-text-subtle);
+}
+
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--moa-space-8);
+}
+
+.membersCard {
+  display: flex;
+  align-items: center;
+  gap: var(--moa-space-12);
+  padding: var(--moa-space-10) var(--moa-space-12);
+  border: 1px solid var(--moa-color-border);
+  border-radius: var(--moa-radius-md);
+  color: var(--moa-color-text);
+  text-decoration: none;
+}
+
+.membersCard:hover {
+  background: var(--moa-color-hover);
+}
+
+.memberNames {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--moa-font-size-md);
+  color: var(--moa-color-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 회의 목록 (E-02b) */
+.meetings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--moa-space-6);
+}
+
+.meetingRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--moa-space-12);
+  padding: 11px var(--moa-space-12);
+  border-bottom: 1px solid var(--moa-color-divider);
+  color: var(--moa-color-text);
+  text-decoration: none;
+}
+
+.meetingRow:hover {
+  background: var(--moa-color-hover);
+}
+
+.meetingRow.active {
+  background: var(--moa-color-elevated);
+  border-radius: var(--moa-radius-sm);
+}
+
+.meetingText {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.meetingTitle {
+  font-weight: var(--moa-font-weight-medium);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meetingWhen {
+  font-size: var(--moa-font-size-sm);
+  color: var(--moa-color-text-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.meetingStatus {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--moa-space-6);
+  font-size: var(--moa-font-size-sm);
+  color: var(--moa-color-text-muted);
+}
+
+.meetingStatus.live {
+  color: var(--moa-color-text);
+}
+
+/* 멤버 행 (E-02c) */
+.memberRow {
+  display: flex;
+  align-items: center;
+  gap: var(--moa-space-12);
+  padding: var(--moa-space-10) 0;
+  border-bottom: 1px solid var(--moa-color-divider);
+}
+
+.rows > li:last-child.memberRow {
+  border-bottom: 0;
+}
+
+.memberName {
+  flex: 1;
+  min-width: 0;
+  font-weight: var(--moa-font-weight-medium);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.me {
+  font-size: var(--moa-font-size-sm);
+  color: var(--moa-color-text-subtle);
+  font-weight: var(--moa-font-weight-regular);
+}
+
+.role {
+  flex: none;
+  font-size: var(--moa-font-size-sm);
+  color: var(--moa-color-text-muted);
+}
+
+.ownerBadge {
+  flex: none;
+  padding: var(--moa-space-2) var(--moa-space-8);
+  border: 1px solid var(--moa-color-border-strong);
+  border-radius: 10px;
+  font-size: var(--moa-font-size-sm);
+  color: var(--moa-color-text);
+}
+
+/* 입력 (새 프로젝트, 이름 변경) */
+.field {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--moa-space-6);
+}
+
+.label {
+  font-size: var(--moa-font-size-md);
+  font-weight: var(--moa-font-weight-medium);
+}
+
+.inputRow {
+  display: flex;
+  gap: var(--moa-space-8);
+}
+
+.input {
+  min-width: 0;
+  height: var(--moa-control-lg);
+  padding: 0 var(--moa-space-12);
+  border: 1px solid var(--moa-color-border);
+  border-radius: var(--moa-radius-sm);
+  background: var(--moa-color-bg);
+  color: var(--moa-color-text);
+  font: inherit;
+  outline: none;
+}
+
+.inputRow .input {
+  flex: 1;
+}
+
+/* 테두리가 초점 표시를 대신한다 (전역 outline 과 겹치지 않게) */
+.input:focus-visible {
+  outline: none;
+  border-color: var(--moa-color-white);
+}
+
+.input:disabled {
+  color: var(--moa-color-text-muted);
+}
+
+.input[aria-invalid='true'] {
+  border-color: var(--moa-color-danger);
+}
+
+.fieldHint {
+  font-size: var(--moa-font-size-sm);
+  color: var(--moa-color-text-subtle);
+}
+
+.fieldError {
+  font-size: var(--moa-font-size-sm);
+  color: var(--moa-color-danger-text);
+}
+
+.fieldOk {
+  font-size: var(--moa-font-size-sm);
+  color: var(--moa-color-success);
+}
+
+/* 설정 정보 (E-02d) */
+.facts {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  row-gap: var(--moa-space-10);
+  align-items: center;
+  padding-top: var(--moa-space-20);
+  border-top: 1px solid var(--moa-color-border);
+  font-size: var(--moa-font-size-md);
+}
+
+.facts dt {
+  color: var(--moa-color-text-subtle);
+}
+
+.facts dd {
+  margin: 0;
+}
+
+.danger {
+  display: flex;
+  flex-direction: column;
+  gap: var(--moa-space-10);
+  padding: var(--moa-space-16);
+  border: 1px solid var(--moa-color-danger-border);
+  border-radius: var(--moa-radius-md);
+}
+
+.danger p {
+  margin: 0;
+  font-size: var(--moa-font-size-md);
+  color: var(--moa-color-text-muted);
+}
+
+.danger > :last-child {
+  align-self: flex-start;
+}
+
+.dialogNote {
+  display: block;
+  margin-top: var(--moa-space-8);
+  font-size: var(--moa-font-size-sm);
+  color: var(--moa-color-text-subtle);
+}

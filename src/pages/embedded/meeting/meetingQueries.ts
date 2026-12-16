@@ -13,7 +13,10 @@ export const meetingKeys = {
   detail: (meetingId: string) => ['meetings', meetingId] as const,
 };
 export const projectKeys = {
+  list: ['projects', 'list'] as const,
   detail: (projectId: string) => ['projects', projectId] as const,
+  members: (projectId: string) => ['projects', projectId, 'members'] as const,
+  meetings: (projectId: string) => ['projects', projectId, 'meetings'] as const,
 };
 
 /** A02 */

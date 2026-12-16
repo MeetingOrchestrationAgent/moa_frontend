@@ -83,9 +83,15 @@ export function makeSegment(
 
 /** 수집이 시작되지 않은 시나리오는 전사·문답이 비어 있다 */
 function collected(scenario: FixtureScenario) {
-  return !['host', 'agent-lobby', 'agent-failed', 'agent-disconnected', 'consent-pending'].includes(
-    scenario,
-  );
+  return ![
+    'host',
+    'agent-lobby',
+    'agent-failed',
+    'agent-disconnected',
+    'consent-pending',
+    'unregistered',
+    'no-projects',
+  ].includes(scenario);
 }
 
 export function initialTranscripts(scenario: FixtureScenario, now: number): TranscriptSegment[] {
