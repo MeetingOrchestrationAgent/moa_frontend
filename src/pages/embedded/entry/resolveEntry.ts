@@ -76,6 +76,9 @@ export function entryRedirect(result: EntryResult): string | null {
       return result.meeting.meetingStatus === 'ENDED'
         ? paths.embedded.meetingSummary(result.meeting.meetingId)
         : paths.embedded.meetingChat(result.meeting.meetingId);
+    case 'forbidden':
+      // 프로젝트 멤버가 아니면 참여 요청(E-06, B-16)
+      return paths.embedded.join;
     case 'unregistered':
       // 회의를 프로젝트에 연결(A01)하는 화면은 프로젝트 상세(B-15)에 있다
       return paths.embedded.projects;

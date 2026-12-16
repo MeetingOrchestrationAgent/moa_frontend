@@ -25,3 +25,15 @@ export type { AskRequest, AskResponse } from './interactions';
 export { listTranscripts } from './transcripts';
 export type { TranscriptPage } from './transcripts';
 export { getSummary } from './summary';
+export {
+  acceptJoinRequest,
+  cancelJoinRequest,
+  createJoinRequest,
+  getMyJoinRequest,
+  rejectJoinRequest,
+} from './joinRequests';
+export {
+  getUnreadNotificationCount,
+  listNotifications,
+  markAllNotificationsRead,
+} from './notifications';

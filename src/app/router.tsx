@@ -3,19 +3,11 @@ import { EmbeddedAppLayout, EmbeddedHydrateFallback } from '@/layouts/EmbeddedAp
 import { EmbeddedLayout } from '@/layouts/EmbeddedLayout';
 import { WebLayout } from '@/layouts/WebLayout';
 import { EmbeddedRouteErrorPage } from '@/pages/embedded/EmbeddedRouteErrorPage';
-import type { PlaceholderHandle } from '@/pages/embedded/placeholder';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { RouteErrorPage } from '@/pages/RouteErrorPage';
 import { paths } from './paths';
 
-const placeholder = (path: string, handle: PlaceholderHandle): RouteObject => ({
-  path,
-  handle,
-  lazy: () =>
-    import('@/pages/embedded/PlaceholderPage').then((m) => ({ Component: m.PlaceholderPage })),
-});
-
-/** 임베디드 앱 화면. 구현 전 화면은 담당 WBS 를 적은 빈 페이지로 연결해 둔다. */
+/** 임베디드 앱 화면 (design/embedded E-01 ~ E-07) */
 const embeddedScreens: RouteObject[] = [
   {
     index: true,
@@ -65,12 +57,13 @@ const embeddedScreens: RouteObject[] = [
         Component: m.ProjectSettingsPage,
       })),
   },
-  placeholder('projects/:projectId/join', {
-    code: 'E-06',
-    title: '프로젝트 참여 요청',
-    task: 'B-16',
-    header: 'app',
-  }),
+  {
+    path: 'join',
+    lazy: () =>
+      import('@/pages/embedded/join/JoinRequestPage').then((m) => ({
+        Component: m.JoinRequestPage,
+      })),
+  },
   // 회의 화면 공통 틀: 동의 확인 · 회의 머리 · 수집 안내 (B-11). AI 채팅·전사(B-12), 요약·종료 후 채팅(B-14)
   {
     path: 'meetings/:meetingId',
@@ -100,7 +93,13 @@ const embeddedScreens: RouteObject[] = [
       },
     ],
   },
-  placeholder('notifications', { code: 'E-07', title: '알림', task: 'B-16', header: 'back' }),
+  {
+    path: 'notifications',
+    lazy: () =>
+      import('@/pages/embedded/notifications/NotificationsPage').then((m) => ({
+        Component: m.NotificationsPage,
+      })),
+  },
   // 공통 컴포넌트 견본 (디자인과 나란히 비교용). 프로덕션 빌드에는 포함하지 않는다.
   ...(import.meta.env.DEV
     ? [

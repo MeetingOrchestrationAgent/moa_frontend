@@ -7,3 +7,7 @@ export type { Project } from './project';
 export type { Evidence, Interaction, InteractionDetail, Participant } from './interaction';
 export type { Summary, SummaryResponse } from './summary';
 export type { Member } from './member';
+export type { JoinRequest, JoinRequester, JoinRequestStatus, JoinTarget } from './joinRequest';
+export { JOIN_REQUEST_STATUSES } from './joinRequest';
+export type { AppNotification, NotificationType } from './notification';
+export { NOTIFICATION_TYPES } from './notification';

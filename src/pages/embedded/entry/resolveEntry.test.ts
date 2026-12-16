@@ -80,7 +80,7 @@ describe('resolveEntry', () => {
 });
 
 describe('entryRedirect', () => {
-  it('진행 중이면 AI 채팅, 종료면 요약, 미등록이면 프로젝트 목록', () => {
+  it('진행 중이면 AI 채팅, 종료면 요약, 미등록이면 프로젝트 목록, 멤버가 아니면 참여 요청', () => {
     const base = { context, user: fixtureUser };
     expect(entryRedirect({ kind: 'meeting', ...base, meeting: fixtureMeeting })).toBe(
       `/embedded/webex/meetings/${fixtureMeeting.meetingId}/chat`,
@@ -94,6 +94,7 @@ describe('entryRedirect', () => {
     ).toBe(`/embedded/webex/meetings/${fixtureMeeting.meetingId}/summary`);
     expect(entryRedirect({ kind: 'unregistered', ...base })).toBe('/embedded/webex/projects');
     expect(entryRedirect({ kind: 'login', reason: 'no-token' })).toBe('/embedded/webex/login');
-    expect(entryRedirect({ kind: 'forbidden', error: apiError(403) })).toBeNull();
+    expect(entryRedirect({ kind: 'forbidden', error: apiError(403) })).toBe('/embedded/webex/join');
+    expect(entryRedirect({ kind: 'error', error: apiError(500) })).toBeNull();
   });
 });

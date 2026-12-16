@@ -58,6 +58,16 @@
   word-break: keep-all;
 }
 
+p.notice {
+  margin: 0;
+}
+
+.noticeLink {
+  color: var(--moa-color-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .notice svg {
   flex: none;
   margin-top: 2px;

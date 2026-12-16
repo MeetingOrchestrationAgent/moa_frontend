@@ -1,0 +1,129 @@
+/* E-07 알림 */
+.body {
+  gap: var(--moa-space-24);
+  padding-top: var(--moa-space-16);
+  font-size: var(--moa-font-size-md);
+}
+
+.h1 {
+  margin: 0;
+  font-size: var(--moa-font-size-2xl);
+  font-weight: var(--moa-font-weight-semibold);
+  letter-spacing: var(--moa-letter-spacing-tight);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--moa-space-8);
+}
+
+.h2 {
+  margin: 0;
+  font-size: var(--moa-font-size-sm);
+  font-weight: var(--moa-font-weight-medium);
+  color: var(--moa-color-text-subtle);
+}
+
+.pendingCard {
+  border: 1px solid var(--moa-color-border);
+  border-radius: var(--moa-radius-md);
+  padding: var(--moa-space-14);
+  display: flex;
+  flex-direction: column;
+  gap: var(--moa-space-12);
+}
+
+.who {
+  display: flex;
+  gap: var(--moa-space-12);
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--moa-space-2);
+  line-height: var(--moa-line-height-base);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.strong {
+  font-weight: var(--moa-font-weight-semibold);
+}
+
+.meta {
+  font-size: var(--moa-font-size-sm);
+  color: var(--moa-color-text-subtle);
+}
+
+.decide {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--moa-space-8);
+}
+
+.hint {
+  font-size: var(--moa-font-size-sm);
+  color: var(--moa-color-text-subtle);
+  word-break: keep-all;
+}
+
+.error {
+  margin: 0;
+  font-size: var(--moa-font-size-sm);
+  color: var(--moa-color-danger-text);
+}
+
+.past {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  gap: var(--moa-space-12);
+  padding: var(--moa-space-12) 0;
+  border-top: 1px solid var(--moa-color-divider);
+}
+
+.rowText {
+  color: var(--moa-color-text-secondary);
+}
+
+.unread::after {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: var(--moa-space-6);
+  border-radius: 50%;
+  background: var(--moa-color-danger-dot);
+  vertical-align: middle;
+}
+
+.link {
+  align-self: flex-start;
+  font-size: var(--moa-font-size-sm);
+  color: var(--moa-color-text-muted);
+}
+
+.link:hover {
+  color: var(--moa-color-text);
+}
+
+.more {
+  align-self: center;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

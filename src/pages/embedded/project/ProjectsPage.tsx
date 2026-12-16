@@ -13,6 +13,7 @@ import {
   VideoIcon,
 } from '@/shared/ui';
 import { useMe } from '../signup/signupQueries';
+import { useUnreadCount } from '../notifications/notificationQueries';
 import styles from './Project.module.css';
 import { ProjectNameDialog } from './ProjectNameDialog';
 import { useCreateProject, useCurrentWebexMeeting, useProjects } from './projectQueries';
@@ -20,6 +21,7 @@ import { formatDate, ROLE_LABEL } from './projectRules';
 
 /** E-02 프로젝트 목록 (B-15) */
 export function ProjectsPage() {
+  const unread = useUnreadCount();
   const me = useMe();
   const projects = useProjects();
   const current = useCurrentWebexMeeting();
@@ -94,6 +96,7 @@ export function ProjectsPage() {
         <AppHeader
           userName={me.data ? displayName(me.data) : null}
           notificationsTo={paths.embedded.notifications}
+          unreadCount={unread.data ?? 0}
         />
       }
       bodyClassName={cx(styles.page, styles.list)}

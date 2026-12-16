@@ -1,0 +1,132 @@
+/* E-06 프로젝트 참여 요청 · E-06a 요청 완료 */
+.body {
+  gap: var(--moa-space-20);
+  padding-top: var(--moa-space-24);
+}
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--moa-space-6);
+}
+
+.sent {
+  gap: var(--moa-space-12);
+}
+
+.sentIcon {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--moa-color-border);
+  background: var(--moa-color-elevated);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--moa-color-text);
+}
+
+.h1 {
+  margin: 0;
+  font-size: var(--moa-font-size-2xl);
+  font-weight: var(--moa-font-weight-semibold);
+  letter-spacing: var(--moa-letter-spacing-tight);
+}
+
+.lead {
+  margin: 0;
+  font-size: var(--moa-font-size-md);
+  color: var(--moa-color-text-muted);
+  line-height: var(--moa-line-height-base);
+  word-break: keep-all;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: var(--moa-space-10);
+  padding: var(--moa-space-12) var(--moa-space-14);
+  border-radius: var(--moa-radius-md);
+  background: var(--moa-color-elevated);
+  font-size: var(--moa-font-size-md);
+}
+
+.notice {
+  margin: 0;
+  padding: var(--moa-space-10) var(--moa-space-12);
+  border-radius: var(--moa-radius-sm);
+  background: var(--moa-color-elevated);
+  font-size: var(--moa-font-size-md);
+  color: var(--moa-color-text-secondary);
+  line-height: var(--moa-line-height-base);
+  word-break: keep-all;
+}
+
+.card {
+  border: 1px solid var(--moa-color-border);
+  border-radius: var(--moa-radius-md);
+  font-size: var(--moa-font-size-md);
+}
+
+.cardTop {
+  padding: var(--moa-space-14);
+  display: flex;
+  flex-direction: column;
+  gap: var(--moa-space-4);
+  border-bottom: 1px solid var(--moa-color-border);
+}
+
+.label {
+  font-size: var(--moa-font-size-sm);
+  color: var(--moa-color-text-subtle);
+}
+
+.projectName {
+  font-size: var(--moa-font-size-lg);
+  font-weight: var(--moa-font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.facts {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  row-gap: var(--moa-space-10);
+  padding: var(--moa-space-14);
+  align-items: center;
+}
+
+.facts dt {
+  color: var(--moa-color-text-subtle);
+}
+
+.facts dd {
+  margin: 0;
+  min-width: 0;
+}
+
+.meeting {
+  display: flex;
+  align-items: center;
+  gap: var(--moa-space-6);
+  overflow-wrap: anywhere;
+}
+
+.requester {
+  display: flex;
+  flex-direction: column;
+}
+
+.email {
+  padding-top: var(--moa-space-4);
+  font-size: var(--moa-font-size-sm);
+  color: var(--moa-color-text-subtle);
+  overflow-wrap: anywhere;
+}
+
+.error {
+  margin: 0;
+  text-align: center;
+  font-size: var(--moa-font-size-sm);
+  color: var(--moa-color-danger-text);
+}

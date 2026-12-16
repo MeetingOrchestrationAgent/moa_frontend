@@ -1,7 +1,10 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { paths } from '@/app/paths';
 import type { Member, Project } from '@/shared/model';
 import { Avatar, Button, ConfirmDialog, cx, PageHeader, Screen, StateView } from '@/shared/ui';
+import { useNotifications } from '../notifications/notificationQueries';
+import { canResolveJoinRequests, pendingJoinCount } from '../notifications/notificationRules';
 import { useMe } from '../signup/signupQueries';
 import styles from './Project.module.css';
 import { ProjectGate } from './ProjectGate';
@@ -29,6 +32,11 @@ function MembersView({ project }: { project: Project }) {
   const me = useMe();
   const [target, setTarget] = useState<Member | null>(null);
   const owner = canRemoveMembers(project.myRole);
+  const canResolve = canResolveJoinRequests(project.myRole);
+  const notifications = useNotifications();
+  const waiting = canResolve
+    ? pendingJoinCount(notifications.data?.pages.flatMap((p) => p.items) ?? [], project.projectId)
+    : 0;
   const list = sortMembers(members.data ?? []);
 
   let content;
@@ -104,7 +112,17 @@ function MembersView({ project }: { project: Project }) {
           멤버 삭제는 소유자만 할 수 있습니다.
         </p>
       </div>
-      {/* TODO(명세): 디자인의 이메일 초대·초대 대기는 API 가 없다. 참여 요청 안내는 B-16 (이슈 #19) */}
+      {/* TODO(명세): 디자인의 이메일 초대·초대 대기는 API 가 없다 (이슈 #19) */}
+      {waiting > 0 && (
+        <p className={styles.notice} role="status">
+          <span>
+            처리 대기 중인 참여 요청이 {waiting}건 있습니다.{' '}
+            <Link to={paths.embedded.notifications} className={styles.noticeLink}>
+              알림에서 확인
+            </Link>
+          </span>
+        </p>
+      )}
       <section className={cx(styles.block)} aria-label="멤버 목록">
         <div className={styles.sectionTitle}>
           <h2 className={styles.h2}>멤버</h2>
