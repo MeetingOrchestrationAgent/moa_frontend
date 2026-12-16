@@ -20,6 +20,16 @@ import {
   registerCurrentMeeting,
   toMeeting,
 } from './projectStore';
+import {
+  cancelMyJoinRequest,
+  fixtureNotifications,
+  isMemberNow,
+  markAllRead,
+  readJoinTarget,
+  resolveJoinRequest,
+  sendJoinRequest,
+  unreadCount,
+} from './joinStore';
 import { agreeFixtureTerms, readFixtureUser } from './userStore';
 
 export interface FixtureRequest {
@@ -110,9 +120,10 @@ export const fixtureHandlers: FixtureHandler[] = [
     respond: (req) => {
       const denied = requireAuth(req);
       if (denied) return denied;
+      if (!isMemberNow(req.scenario)) {
+        return error(403, 'FORBIDDEN', '이 회의의 프로젝트 멤버가 아닙니다.');
+      }
       switch (req.scenario) {
-        case 'forbidden':
-          return error(403, 'FORBIDDEN', '이 회의의 프로젝트 멤버가 아닙니다.');
         case 'server-error':
           return error(500, 'INTERNAL_ERROR', '서버에서 요청을 처리하지 못했습니다.');
         default:
@@ -134,7 +145,7 @@ export const fixtureHandlers: FixtureHandler[] = [
     respond: (req) => {
       const denied = requireAuth(req);
       if (denied) return denied;
-      if (req.scenario === 'forbidden') {
+      if (!isMemberNow(req.scenario)) {
         return error(403, 'FORBIDDEN', '이 회의의 프로젝트 멤버가 아닙니다.');
       }
       if (req.scenario === 'server-error') {
@@ -566,6 +577,100 @@ export const fixtureHandlers: FixtureHandler[] = [
       return error(400, 'INVALID_REQUEST', 'action 값이 올바르지 않습니다.');
     },
   },
+  // ── B-16 참여 요청·알림 — 명세에 없어 이슈 #21 에서 제안한 구조 ──
+  {
+    method: 'GET',
+    path: '/v1/join-requests/me',
+    respond: (req) => {
+      const denied = requireAuth(req);
+      if (denied) return denied;
+      if (!req.query.get('webexMeetingRef')) {
+        return error(400, 'INVALID_REQUEST', 'webexMeetingRef 가 필요합니다.');
+      }
+      if (!isRegistered(req.scenario)) {
+        return error(
+          404,
+          'MEETING_NOT_FOUND',
+          '이 회의는 아직 MOA 프로젝트에 연결되지 않았습니다.',
+        );
+      }
+      const target = readJoinTarget(req.scenario);
+      if (!isMemberNow(req.scenario) || target.myRequest?.status === 'ACCEPTED') {
+        return { status: 200, body: target };
+      }
+      return error(409, 'ALREADY_MEMBER', '이미 이 프로젝트의 멤버입니다.');
+    },
+  },
+  {
+    method: 'POST',
+    path: '/v1/join-requests',
+    respond: (req) => {
+      const denied = requireAuth(req);
+      if (denied) return denied;
+      if (isMemberNow(req.scenario)) {
+        return error(409, 'ALREADY_MEMBER', '이미 이 프로젝트의 멤버입니다.');
+      }
+      const created = sendJoinRequest(req.scenario);
+      if (created === 'exists') {
+        return error(409, 'JOIN_REQUEST_EXISTS', '이미 보낸 참여 요청이 수락을 기다리고 있습니다.');
+      }
+      return { status: 201, body: created };
+    },
+  },
+  {
+    method: 'DELETE',
+    path: '/v1/join-requests/:joinRequestId',
+    respond: (req) => {
+      const denied = requireAuth(req);
+      if (denied) return denied;
+      const result = cancelMyJoinRequest(req.scenario, req.params.joinRequestId!);
+      if (result === 'not-found')
+        return error(404, 'JOIN_REQUEST_NOT_FOUND', '참여 요청을 찾을 수 없습니다.');
+      if (result === 'resolved') {
+        return error(409, 'JOIN_REQUEST_ALREADY_RESOLVED', '이미 처리된 참여 요청입니다.');
+      }
+      return { status: 204 };
+    },
+  },
+  // 최상위에서 .map() 같은 호출을 하면 번들러가 부수 효과로 보고 프로덕션 빌드에 가짜 응답을 남긴다
+  {
+    method: 'POST',
+    path: '/v1/join-requests/:joinRequestId/accept',
+    respond: (req) => respondJoinDecision(req, 'ACCEPTED'),
+  },
+  {
+    method: 'POST',
+    path: '/v1/join-requests/:joinRequestId/reject',
+    respond: (req) => respondJoinDecision(req, 'REJECTED'),
+  },
+  {
+    method: 'GET',
+    path: '/v1/notifications/unread-count',
+    respond: (req) =>
+      requireAuth(req) ?? { status: 200, body: { count: unreadCount(req.scenario) } },
+  },
+  {
+    method: 'POST',
+    path: '/v1/notifications/read-all',
+    respond: (req) => {
+      const denied = requireAuth(req);
+      if (denied) return denied;
+      markAllRead(req.scenario);
+      return { status: 204 };
+    },
+  },
+  {
+    method: 'GET',
+    path: '/v1/notifications',
+    respond: (req) => {
+      const denied = requireAuth(req);
+      if (denied) return denied;
+      if (req.scenario === 'server-error') {
+        return error(500, 'INTERNAL_ERROR', '서버에서 요청을 처리하지 못했습니다.');
+      }
+      return { status: 200, body: page(fixtureNotifications(req.scenario), req) };
+    },
+  },
 ];
 
 /** 커서는 다음 항목의 위치(숫자 문자열) */
@@ -574,6 +679,26 @@ function page<T>(items: T[], req: FixtureRequest) {
   const from = Number(req.query.get('cursor') ?? 0);
   const next = from + size;
   return { items: items.slice(from, next), nextCursor: next < items.length ? String(next) : null };
+}
+
+/** 참여 요청 수락·거절 (소유자·관리자) */
+function respondJoinDecision(
+  req: FixtureRequest,
+  decision: 'ACCEPTED' | 'REJECTED',
+): FixtureResponse {
+  const denied = requireAuth(req);
+  if (denied) return denied;
+  const result = resolveJoinRequest(req.scenario, req.params.joinRequestId!, decision);
+  if (result === 'not-found') {
+    return error(404, 'JOIN_REQUEST_NOT_FOUND', '참여 요청을 찾을 수 없습니다.');
+  }
+  if (result === 'forbidden') {
+    return error(403, 'FORBIDDEN', '프로젝트 소유자와 관리자만 참여 요청을 처리할 수 있습니다.');
+  }
+  if (result === 'resolved') {
+    return error(409, 'JOIN_REQUEST_ALREADY_RESOLVED', '이미 처리된 참여 요청입니다.');
+  }
+  return { status: 200, body: result };
 }
 
 /** P01·P04 이름: 앞뒤 공백 제거, 1–40자 */

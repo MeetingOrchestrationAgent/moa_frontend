@@ -7,7 +7,7 @@ import { entryRedirect, resolveEntry } from './entry/resolveEntry';
 
 /**
  * /embedded/webex 진입 (B-10). Webex 회의 정보 → 로그인 확인 → 현재 회의 조회 후 알맞은 화면으로 보낸다.
- * 이동하지 않는 결과(Webex 밖, 권한 없음, 오류)는 이 화면에 상태로 보여 준다.
+ * 이동하지 않는 결과(Webex 밖, 오류)는 이 화면에 상태로 보여 준다. 멤버가 아니면 참여 요청(E-06)으로 보낸다.
  */
 export function WebexEntryPage() {
   const navigate = useNavigate();
@@ -46,15 +46,6 @@ export function WebexEntryPage() {
             다시 시도
           </Button>
         }
-      />
-    );
-  } else if (result.kind === 'forbidden') {
-    // TODO(B-16): 프로젝트 참여 요청 화면(E-06)으로 보낸다. 참여 요청 API 가 명세에 없다.
-    body = (
-      <StateView
-        kind="forbidden"
-        title="이 회의의 프로젝트 멤버가 아닙니다"
-        description="프로젝트 멤버만 AI 채팅과 전사 기록을 볼 수 있습니다. 프로젝트 소유자에게 참여를 요청해 주세요."
       />
     );
   } else {
