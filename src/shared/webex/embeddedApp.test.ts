@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { decodeJwtPayload, maskSecret, normalizeWebexId } from './embeddedApp';
+import { describe, expect, it, vi } from 'vitest';
+import { decodeJwtPayload, maskSecret, normalizeWebexId, readyWithRetry } from './embeddedApp';
 
 const UUID = '5f1e9a2c-1b2c-4d3e-8f90-0123456789ab';
 
@@ -39,5 +39,55 @@ describe('maskSecret', () => {
   it('값 대신 길이만 남긴다', () => {
     expect(maskSecret('abcdef')).toBe('(가림, 6자)');
     expect(maskSecret(null)).toBeNull();
+  });
+});
+
+describe('readyWithRetry', () => {
+  it('시간 안에 끝나지 않으면 새로 시도하고, 끝난 시도를 쓴다', async () => {
+    vi.useFakeTimers();
+    let calls = 0;
+    const ready = () => {
+      calls += 1;
+      // 첫 시도는 끝나지 않고, 두 번째 시도는 바로 끝난다
+      return calls === 1 ? new Promise<string>(() => {}) : Promise.resolve(`app${calls}`);
+    };
+    const p = readyWithRetry(ready, { attempts: 3, timeoutMs: 1000 });
+    await vi.advanceTimersByTimeAsync(1000);
+    await expect(p).resolves.toBe('app2');
+    expect(calls).toBe(2);
+    vi.useRealTimers();
+  });
+
+  it('첫 시도가 시간 안에 끝나면 다시 시도하지 않는다', async () => {
+    vi.useFakeTimers();
+    let calls = 0;
+    const p = readyWithRetry(
+      () => {
+        calls += 1;
+        return Promise.resolve('app');
+      },
+      { attempts: 3, timeoutMs: 1000 },
+    );
+    await vi.advanceTimersByTimeAsync(5000);
+    await expect(p).resolves.toBe('app');
+    expect(calls).toBe(1);
+    vi.useRealTimers();
+  });
+
+  it('모든 시도가 시간을 넘기면 실패한다 (Webex 밖)', async () => {
+    vi.useFakeTimers();
+    let calls = 0;
+    const p = readyWithRetry(
+      () => {
+        calls += 1;
+        return new Promise<string>(() => {});
+      },
+      { attempts: 3, timeoutMs: 1000 },
+    );
+    const assertion = expect(p).rejects.toThrow('3초 안에 준비되지 않았습니다');
+    await vi.advanceTimersByTimeAsync(3000);
+    await assertion;
+    expect(calls).toBe(3);
+    vi.useRealTimers();
   });
 });
