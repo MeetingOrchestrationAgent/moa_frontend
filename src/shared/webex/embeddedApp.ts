@@ -1,7 +1,12 @@
 import { Application } from '@webex/embedded-app-sdk';
 
-/** Webex 밖(일반 브라우저)에서 열면 onReady 가 끝나지 않으므로 시간 제한을 둔다 */
-const READY_TIMEOUT_MS = 8_000;
+/**
+ * Webex 밖(일반 브라우저)에서 열면 onReady 가 끝나지 않으므로 시간 제한을 둔다.
+ * 실제 회의 패널에서 처음 열 때 첫 준비 응답을 놓쳐 끝나지 않는 경우가 있다 (이슈 #24).
+ * 새 Application 으로 다시 준비하면 바로 끝나므로, 시도마다 새로 만들어 몇 번 다시 시도한다.
+ */
+const READY_TIMEOUT_MS = 6_000;
+const READY_ATTEMPTS = 3;
 
 let readyPromise: Promise<Application> | null = null;
 
@@ -11,26 +16,63 @@ let readyPromise: Promise<Application> | null = null;
  */
 export function getEmbeddedApp(): Promise<Application> {
   if (!readyPromise) {
-    const app = new Application();
-    readyPromise = Promise.race([
-      app.onReady().then(() => app),
-      new Promise<never>((_, reject) =>
-        setTimeout(
-          () =>
-            reject(
-              new Error(
-                `Embedded Apps SDK 가 ${READY_TIMEOUT_MS / 1000}초 안에 준비되지 않았습니다. Webex 회의 안에서 열었는지 확인하세요.`,
-              ),
-            ),
-          READY_TIMEOUT_MS,
-        ),
-      ),
-    ]).catch((e: unknown) => {
+    readyPromise = readyWithRetry(
+      () => {
+        const app = new Application();
+        return app.onReady().then(() => app);
+      },
+      { attempts: READY_ATTEMPTS, timeoutMs: READY_TIMEOUT_MS },
+    ).catch((e: unknown) => {
       readyPromise = null; // 다시 시도할 수 있게 한다
       throw e;
     });
   }
   return readyPromise;
+}
+
+/**
+ * ready() 를 timeoutMs 안에 끝내지 못하면 새로 ready() 를 불러 다시 기다린다.
+ * 앞 시도가 늦게 끝나도 먼저 끝난 시도를 쓴다. 모두 시간을 넘기면 실패한다.
+ */
+export function readyWithRetry<T>(
+  ready: () => Promise<T>,
+  { attempts, timeoutMs }: { attempts: number; timeoutMs: number },
+): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    let settled = false;
+    let tries = 0;
+    let lastError: unknown = null;
+
+    const succeed = (value: T) => {
+      if (settled) return;
+      settled = true;
+      resolve(value);
+    };
+
+    const attempt = () => {
+      if (settled) return;
+      tries += 1;
+      ready().then(succeed, (e: unknown) => {
+        lastError = e;
+      });
+      setTimeout(() => {
+        if (settled) return;
+        if (tries < attempts) {
+          attempt();
+          return;
+        }
+        settled = true;
+        reject(
+          new Error(
+            `Embedded Apps SDK 가 ${(attempts * timeoutMs) / 1000}초 안에 준비되지 않았습니다. Webex 회의 안에서 열었는지 확인하세요.`,
+            { cause: lastError ?? undefined },
+          ),
+        );
+      }, timeoutMs);
+    };
+
+    attempt();
+  });
 }
 
 /**
