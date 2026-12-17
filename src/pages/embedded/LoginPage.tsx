@@ -20,7 +20,9 @@ type LoginState =
 export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const expired = (location.state as { loginReason?: string } | null)?.loginReason === 'expired';
+  const loginReason = (location.state as { loginReason?: string } | null)?.loginReason;
+  const expired = loginReason === 'expired';
+  const loggedOut = loginReason === 'logout';
   const [state, setState] = useState<LoginState>({ status: 'idle' });
   const [doc, setDoc] = useState<string | null>(null);
 
@@ -99,6 +101,11 @@ export function LoginPage() {
           {expired && state.status === 'idle' && (
             <p className={styles.notice} role="status">
               로그인이 만료되었습니다. 다시 로그인해 주세요.
+            </p>
+          )}
+          {loggedOut && state.status === 'idle' && (
+            <p className={styles.notice} role="status">
+              로그아웃했습니다.
             </p>
           )}
           {state.status === 'error' && (

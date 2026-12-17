@@ -13,6 +13,7 @@ import {
   VideoIcon,
 } from '@/shared/ui';
 import { useMe } from '../signup/signupQueries';
+import { useLogout } from '../useLogout';
 import { useUnreadCount } from '../notifications/notificationQueries';
 import styles from './Project.module.css';
 import { ProjectNameDialog } from './ProjectNameDialog';
@@ -23,6 +24,7 @@ import { formatDate, ROLE_LABEL } from './projectRules';
 export function ProjectsPage() {
   const unread = useUnreadCount();
   const me = useMe();
+  const logout = useLogout();
   const projects = useProjects();
   const current = useCurrentWebexMeeting();
   const create = useCreateProject();
@@ -97,6 +99,7 @@ export function ProjectsPage() {
           userName={me.data ? displayName(me.data) : null}
           notificationsTo={paths.embedded.notifications}
           unreadCount={unread.data ?? 0}
+          account={{ email: me.data?.email, onLogout: logout }}
         />
       }
       bodyClassName={cx(styles.page, styles.list)}

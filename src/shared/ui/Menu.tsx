@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { IconButton } from './Button';
 import { cx } from './cx';
 import { MoreIcon } from './icons';
@@ -10,8 +10,18 @@ export interface MenuItem {
   danger?: boolean;
 }
 
+export interface MoreMenuProps {
+  items: MenuItem[];
+  /** 여는 버튼의 접근성 이름 */
+  label?: string;
+  /** 여는 버튼 안 모양. 기본은 ··· 아이콘 (계정 메뉴는 아바타) */
+  icon?: ReactNode;
+  /** 항목 위에 보여 줄 내용 (예: 계정 이름·이메일). 누를 수 없다 */
+  heading?: ReactNode;
+}
+
 /** 헤더의 "더 보기" 메뉴. 바깥을 누르거나 Esc 로 닫히고, 화살표로 항목을 옮긴다 */
-export function MoreMenu({ items, label = '더 보기' }: { items: MenuItem[]; label?: string }) {
+export function MoreMenu({ items, label = '더 보기', icon, heading }: MoreMenuProps) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLUListElement>(null);
@@ -53,10 +63,15 @@ export function MoreMenu({ items, label = '더 보기' }: { items: MenuItem[]; l
         aria-controls={open ? menuId : undefined}
         onClick={() => setOpen((v) => !v)}
       >
-        <MoreIcon />
+        {icon ?? <MoreIcon />}
       </IconButton>
       {open && (
         <ul className={styles.menu} role="menu" id={menuId} ref={menuRef} onKeyDown={onKeyDown}>
+          {heading && (
+            <li role="presentation" className={styles.heading}>
+              {heading}
+            </li>
+          )}
           {items.map((item) => (
             <li key={item.label} role="none">
               <button

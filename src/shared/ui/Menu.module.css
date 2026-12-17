@@ -43,3 +43,27 @@
 .danger {
   color: var(--moa-color-danger-text);
 }
+
+/* 메뉴 맨 위 안내 (계정 메뉴의 이름·이메일) */
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--moa-space-2);
+  padding: var(--moa-space-8) var(--moa-space-10) var(--moa-space-10);
+  margin-bottom: var(--moa-space-4);
+  border-bottom: 1px solid var(--moa-color-border);
+  min-width: 0;
+}
+
+.headingTitle {
+  font-size: var(--moa-font-size-md);
+  font-weight: var(--moa-font-weight-semibold);
+  color: var(--moa-color-text);
+  overflow-wrap: anywhere;
+}
+
+.headingSub {
+  font-size: var(--moa-font-size-sm);
+  color: var(--moa-color-text-muted);
+  overflow-wrap: anywhere;
+}
