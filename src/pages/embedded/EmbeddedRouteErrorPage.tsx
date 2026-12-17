@@ -1,6 +1,6 @@
 import { isRouteErrorResponse, useRouteError } from 'react-router';
 import { paths } from '@/app/paths';
-import { AppHeader, Button, Screen, StateView } from '@/shared/ui';
+import { Button, PageHeader, Screen, StateView } from '@/shared/ui';
 
 /** 임베디드 화면에서 던진 오류. 다크 레이아웃 안에서 보여 준다. */
 export function EmbeddedRouteErrorPage() {
@@ -10,7 +10,7 @@ export function EmbeddedRouteErrorPage() {
     : undefined;
 
   return (
-    <Screen header={<AppHeader />}>
+    <Screen header={<PageHeader />}>
       <StateView
         kind="error"
         description={description}

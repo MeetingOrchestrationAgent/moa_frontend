@@ -7,7 +7,6 @@ import {
   ChevronRightIcon,
   cx,
   IconButton,
-  PageHeader,
   Screen,
   SettingsIcon,
   StateView,
@@ -31,7 +30,7 @@ import {
   sortMembers,
   errorText,
 } from './projectRules';
-import { HeaderUserSlot } from '../HeaderUserSlot';
+import { EmbeddedHeader } from '../EmbeddedHeader';
 
 /** E-02b 프로젝트 상세 (B-15) */
 export function ProjectDetailPage() {
@@ -45,12 +44,7 @@ export function ProjectDetailPage() {
 function ProjectDetail({ project }: { project: Project }) {
   return (
     <Screen
-      header={
-        <PageHeader
-          back={{ to: paths.embedded.projects, label: '프로젝트' }}
-          end={<HeaderUserSlot />}
-        />
-      }
+      header={<EmbeddedHeader back={{ to: paths.embedded.projects, label: '프로젝트' }} />}
       bodyClassName={cx(styles.page, styles.detail)}
     >
       <div className={styles.block}>

@@ -2,7 +2,7 @@ import { useId, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { paths } from '@/app/paths';
 import type { Project } from '@/shared/model';
-import { Button, ConfirmDialog, PageHeader, PersonChip, Screen } from '@/shared/ui';
+import { Button, ConfirmDialog, PersonChip, Screen } from '@/shared/ui';
 import styles from './Project.module.css';
 import { ProjectGate } from './ProjectGate';
 import {
@@ -19,7 +19,7 @@ import {
   projectNameError,
   errorText,
 } from './projectRules';
-import { HeaderUserSlot } from '../HeaderUserSlot';
+import { EmbeddedHeader } from '../EmbeddedHeader';
 
 /** E-02d 프로젝트 설정 + E-02e 삭제 확인 (B-15) */
 export function ProjectSettingsPage() {
@@ -50,8 +50,7 @@ function SettingsView({ project }: { project: Project }) {
   return (
     <Screen
       header={
-        <PageHeader
-          end={<HeaderUserSlot />}
+        <EmbeddedHeader
           back={{ to: paths.embedded.project(project.projectId), label: project.name }}
         />
       }

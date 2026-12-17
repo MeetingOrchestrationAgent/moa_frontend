@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { paths } from '@/app/paths';
 import type { AppNotification } from '@/shared/model';
-import { Avatar, Button, PageHeader, Screen, StateView } from '@/shared/ui';
+import { Avatar, Button, Screen, StateView } from '@/shared/ui';
 import { errorText } from '../project/projectRules';
 import {
   useMarkAllRead,
@@ -20,7 +20,7 @@ import {
   type TextPart,
 } from './notificationRules';
 import styles from './NotificationsPage.module.css';
-import { HeaderUserSlot } from '../HeaderUserSlot';
+import { EmbeddedHeader } from '../EmbeddedHeader';
 
 /**
  * E-07 알림 (B-16). 처리 대기(참여 요청 수락·거절)와 이전 알림.
@@ -39,12 +39,7 @@ export function NotificationsPage() {
     if (list.isSuccess) markAllRead();
   }, [list.isSuccess, markAllRead]);
 
-  const header = (
-    <PageHeader
-      end={<HeaderUserSlot />}
-      back={{ to: paths.embedded.projects, label: '프로젝트' }}
-    />
-  );
+  const header = <EmbeddedHeader back={{ to: paths.embedded.projects, label: '프로젝트' }} />;
 
   if (list.isPending) {
     return (

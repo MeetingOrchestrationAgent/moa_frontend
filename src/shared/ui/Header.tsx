@@ -59,24 +59,8 @@ export function HeaderUser({
   );
 }
 
-export interface AppHeaderProps extends HeaderUserProps {
-  /** 오른쪽에 둘 내용. 주면 userName 등 대신 이것을 쓴다 (보통 화면 쪽 공통 HeaderUser) */
-  end?: ReactNode;
-}
-
-/** 로고 헤더 (목록 화면: E-02 프로젝트 목록, E-06 참여 요청 등) */
-export function AppHeader({ end, ...user }: AppHeaderProps) {
-  return (
-    <header className={`${styles.header} ${styles.app}`}>
-      <MoaMark variant="md" />
-      <span className={styles.brand}>MOA</span>
-      <div className={styles.end}>{end ?? <HeaderUser {...user} />}</div>
-    </header>
-  );
-}
-
 export interface PageHeaderProps {
-  /** 뒤로가기. to 면 링크, onClick 이면 버튼(화면 안에서 닫기) */
+  /** 뒤로가기. to 면 링크, onClick 이면 버튼(화면 안에서 닫기). 없으면 MOA 로고를 둔다 (목록 화면) */
   back?: { label: string } & (
     { to: To; onClick?: undefined } | { onClick: () => void; to?: undefined }
   );
@@ -93,13 +77,20 @@ export interface PageHeaderProps {
 }
 
 /**
- * 뒤로가기 헤더. 맨 위 줄은 뒤로 가기 + 공통 동작(end), 그 아래 제목 줄에 이 화면의 동작(actions).
- * 제목·부제·탭은 회의 화면에서만 쓴다.
+ * 모든 임베디드 화면이 함께 쓰는 머리.
+ * 맨 위 줄: 왼쪽은 현재 위치(뒤로 가기, 없으면 MOA 로고), 오른쪽은 공통 동작(end: 알림 · 내 프로필).
+ * 그 아래 제목 줄에 이 화면의 동작(actions). 제목·부제·탭은 회의 화면에서만 쓴다.
  */
 export function PageHeader({ back, actions, end, title, subtitle, tabs }: PageHeaderProps) {
   return (
     <header className={styles.header}>
       <div className={styles.bar}>
+        {!back && (
+          <span className={styles.brandMark}>
+            <MoaMark variant="md" />
+            <span className={styles.brand}>MOA</span>
+          </span>
+        )}
         {back?.onClick && (
           <button
             type="button"

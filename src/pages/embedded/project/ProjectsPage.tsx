@@ -2,17 +2,8 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { paths } from '@/app/paths';
 import type { Project } from '@/shared/model';
-import {
-  AppHeader,
-  Button,
-  ChevronRightIcon,
-  cx,
-  PlusIcon,
-  Screen,
-  StateView,
-  VideoIcon,
-} from '@/shared/ui';
-import { HeaderUserSlot } from '../HeaderUserSlot';
+import { Button, ChevronRightIcon, cx, PlusIcon, Screen, StateView, VideoIcon } from '@/shared/ui';
+import { EmbeddedHeader } from '../EmbeddedHeader';
 import styles from './Project.module.css';
 import { ProjectNameDialog } from './ProjectNameDialog';
 import { useCreateProject, useCurrentWebexMeeting, useProjects } from './projectQueries';
@@ -88,10 +79,7 @@ export function ProjectsPage() {
   }
 
   return (
-    <Screen
-      header={<AppHeader end={<HeaderUserSlot />} />}
-      bodyClassName={cx(styles.page, styles.list)}
-    >
+    <Screen header={<EmbeddedHeader />} bodyClassName={cx(styles.page, styles.list)}>
       <div className={styles.titleRow}>
         <h1 className={styles.h1}>프로젝트</h1>
         {list.length > 0 && (

@@ -5,7 +5,6 @@ import { paths } from '@/app/paths';
 import { isApiError } from '@/shared/api';
 import { displayName, type JoinTarget, type User } from '@/shared/model';
 import {
-  AppHeader,
   BottomBar,
   Button,
   cx,
@@ -21,7 +20,7 @@ import {
 import { isWebexContextError } from '@/shared/webex/WebexContextError';
 import { errorText } from '../project/projectRules';
 import { useMe } from '../signup/signupQueries';
-import { HeaderUserSlot } from '../HeaderUserSlot';
+import { EmbeddedHeader } from '../EmbeddedHeader';
 import { useCancelJoinRequest, useJoinTarget, useSendJoinRequest } from './joinQueries';
 import { formatClock, joinStep } from './joinRules';
 import styles from './JoinRequestPage.module.css';
@@ -50,7 +49,7 @@ export function JoinRequestPage() {
     navigate(to, { replace: true });
   }, [navigate, qc, to]);
 
-  const header = <AppHeader end={<HeaderUserSlot />} />;
+  const header = <EmbeddedHeader />;
 
   if (join.isPending || to) {
     return (

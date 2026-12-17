@@ -4,13 +4,12 @@
   background: var(--moa-color-surface);
 }
 
-/* 로고 헤더 (E-02, E-06) */
-.app {
-  height: var(--moa-header-app);
-  padding: 0 var(--moa-page-padding-x);
-  display: flex;
+/* 로고 (뒤로 가기가 없는 목록 화면). 뒤로 가기 화살표와 같은 자리에서 시작한다 */
+.brandMark {
+  display: inline-flex;
   align-items: center;
   gap: var(--moa-space-8);
+  padding-left: var(--moa-space-4);
 }
 
 .brand {

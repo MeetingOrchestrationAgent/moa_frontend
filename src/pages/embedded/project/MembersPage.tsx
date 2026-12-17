@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { paths } from '@/app/paths';
 import type { Member, Project } from '@/shared/model';
-import { Avatar, Button, ConfirmDialog, cx, PageHeader, Screen, StateView } from '@/shared/ui';
+import { Avatar, Button, ConfirmDialog, cx, Screen, StateView } from '@/shared/ui';
 import { useNotifications } from '../notifications/notificationQueries';
 import { canResolveJoinRequests, pendingJoinCount } from '../notifications/notificationRules';
 import { useMe } from '../signup/signupQueries';
@@ -16,7 +16,7 @@ import {
   sortMembers,
   errorText,
 } from './projectRules';
-import { HeaderUserSlot } from '../HeaderUserSlot';
+import { EmbeddedHeader } from '../EmbeddedHeader';
 
 /** E-02c 프로젝트 멤버 (B-15) */
 export function MembersPage() {
@@ -101,8 +101,7 @@ function MembersView({ project }: { project: Project }) {
   return (
     <Screen
       header={
-        <PageHeader
-          end={<HeaderUserSlot />}
+        <EmbeddedHeader
           back={{ to: paths.embedded.project(project.projectId), label: project.name }}
         />
       }
