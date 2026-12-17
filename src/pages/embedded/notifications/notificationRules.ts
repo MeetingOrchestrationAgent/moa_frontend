@@ -16,10 +16,6 @@ export function splitNotifications(list: AppNotification[]) {
   return { pending, past };
 }
 
-/** 한 프로젝트의 처리 대기 참여 요청 (E-02c 안내) */
-export const pendingJoinCount = (list: AppNotification[], projectId: string) =>
-  splitNotifications(list).pending.filter((n) => n.project.projectId === projectId).length;
-
 export const requesterName = (n: AppNotification) =>
   n.joinRequest ? displayName(n.joinRequest.requester) : '사용자';
 

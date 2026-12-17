@@ -5,6 +5,7 @@ import {
   fixtureNotifications,
   isMemberNow,
   markAllRead,
+  pendingProjectJoinRequests,
   readJoinTarget,
   resolveJoinRequest,
   sendJoinRequest,
@@ -51,5 +52,17 @@ describe('가짜 참여 요청 흐름', () => {
     expect(unreadCount('host')).toBeGreaterThan(0);
     markAllRead('host');
     expect(unreadCount('host')).toBe(0);
+  });
+
+  it('프로젝트 대기 요청 목록: 처리하면 빠지고, 알림에도 반영된다 (이슈 #34)', () => {
+    const list = pendingProjectJoinRequests('member', '2001');
+    expect(Array.isArray(list) && list.map((r) => r.status)).toEqual(['PENDING']);
+    const id = (list as { joinRequestId: string }[])[0]!.joinRequestId;
+    expect(pendingProjectJoinRequests('member', '2002')).toEqual([]);
+    resolveJoinRequest('member', id, 'REJECTED');
+    expect(pendingProjectJoinRequests('member', '2001')).toEqual([]);
+    const n = fixtureNotifications('member').find((x) => x.joinRequest?.joinRequestId === id);
+    expect(n?.joinRequest?.status).toBe('REJECTED');
+    expect(pendingProjectJoinRequests('project-member', '2001')).toBe('forbidden');
   });
 });

@@ -397,3 +397,51 @@ p.notice {
   font-size: var(--moa-font-size-sm);
   color: var(--moa-color-text-subtle);
 }
+
+/* 멤버 화면 참여 요청 (이슈 #34) */
+.joinRow {
+  display: flex;
+  align-items: center;
+  gap: var(--moa-space-12);
+  padding: var(--moa-space-10) 0;
+  border-bottom: 1px solid var(--moa-color-divider);
+}
+
+.rows > li:last-child.joinRow {
+  border-bottom: 0;
+}
+
+.joinText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--moa-space-2);
+}
+
+.joinText .rowMeta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.joinActions {
+  flex: none;
+  display: flex;
+  gap: var(--moa-space-6);
+}
+
+.joinDone,
+.joinError {
+  margin: 0;
+  font-size: var(--moa-font-size-sm);
+  word-break: keep-all;
+}
+
+.joinDone {
+  color: var(--moa-color-text-muted);
+}
+
+.joinError {
+  color: var(--moa-color-danger-text);
+}

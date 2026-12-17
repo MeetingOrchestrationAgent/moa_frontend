@@ -30,6 +30,7 @@ export {
   cancelJoinRequest,
   createJoinRequest,
   getMyJoinRequest,
+  listProjectJoinRequests,
   rejectJoinRequest,
 } from './joinRequests';
 export {

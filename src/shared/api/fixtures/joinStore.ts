@@ -220,6 +220,23 @@ export function resolveJoinRequest(
   return { ...request };
 }
 
+/** 한 프로젝트의 처리 대기 참여 요청. 알림과 같은 요청 객체를 보므로 어느 화면에서 처리해도 같이 바뀐다 */
+export function pendingProjectJoinRequests(
+  scenario: FixtureScenario,
+  projectId: string,
+): JoinRequest[] | 'forbidden' {
+  const role = myRole(scenario);
+  if (role !== 'OWNER' && role !== 'ADMIN') return 'forbidden';
+  return joinState(scenario)
+    .notifications.filter(
+      (n) =>
+        n.type === 'JOIN_REQUESTED' &&
+        n.joinRequest?.status === 'PENDING' &&
+        n.joinRequest.projectId === projectId,
+    )
+    .map((n) => ({ ...n.joinRequest!, requester: { ...n.joinRequest!.requester } }));
+}
+
 export function fixtureNotifications(scenario: FixtureScenario): AppNotification[] {
   return joinState(scenario).notifications.map((n) => ({
     ...n,
