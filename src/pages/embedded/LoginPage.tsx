@@ -14,8 +14,8 @@ type LoginState =
 
 /**
  * E-01 MOA 시작하기. 로그인은 U01 → Webex 인가 → /auth/complete → 진입 화면으로 돌아온다.
- * 회원가입도 같은 Webex 로그인으로 시작한다. 명세상 첫 로그인(U02)에서 사용자가 만들어지고,
- * 약관에 아직 동의하지 않았으면 진입 화면이 약관 동의(E-01a)로 보낸다 (B-13).
+ * 회원가입도 같은 Webex 로그인으로 시작한다. 처음 로그인한 사용자는 콜백이 status=SIGNUP 으로 돌아와
+ * 약관 동의(E-01a)로 가고, 동의하면 가입과 함께 토큰을 받는다 (B-13, 이슈 #26).
  */
 export function LoginPage() {
   const navigate = useNavigate();
@@ -27,9 +27,10 @@ export function LoginPage() {
   async function login(via: 'login' | 'signup') {
     setState({ status: 'pending', via });
     try {
-      await startWebexLogin(env.loginMode, paths.embedded.entry);
-      // 새 창 로그인이 끝나면 진입 화면에서 다시 확인한다 (redirect 는 여기까지 오지 않는다)
-      navigate(paths.embedded.entry, { replace: true });
+      const { signedUp } = await startWebexLogin(env.loginMode, paths.embedded.entry);
+      // 새 창 로그인이 끝나면 진입 화면에서 다시 확인한다 (redirect 는 여기까지 오지 않는다).
+      // 새 창에서 가입까지 마쳤으면 가입 완료(E-01b)를 먼저 보여 준다.
+      navigate(signedUp ? paths.embedded.signupDone : paths.embedded.entry, { replace: true });
     } catch (e) {
       setState({
         status: 'error',

@@ -1,45 +1,42 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { paths } from '@/app/paths';
-import { LOGIN_MESSAGE_TYPE, type LoginMessage } from '@/shared/auth/login';
+import { handOffToOpener } from '@/shared/auth/login';
+import { signupTicketStore } from '@/shared/auth/signupTicket';
 import { Button, Screen, StateView } from '@/shared/ui';
 import styles from './AuthCompletePage.module.css';
-import { completeLogin, loginReturnTo, readLoginTicket } from './completeLogin';
+import { completeLogin, loginReturnTo, readAuthCallback } from './completeLogin';
 
 /**
- * U02 콜백이 돌아오는 화면 (/auth/complete#loginTicket=...). U03 으로 토큰을 받고 돌아갈 화면으로 보낸다.
- * 새 창 로그인이면 토큰을 원래 패널에 넘기고 창을 닫는다.
+ * 로그인 콜백이 돌아오는 화면 (/auth/complete#status=LOGIN|SIGNUP&ticket=...).
+ * - LOGIN: U03 으로 토큰을 받고 돌아갈 화면으로 보낸다. 새 창 로그인이면 토큰을 원래 패널에 넘기고 창을 닫는다.
+ * - SIGNUP: 가입 티켓을 이 창에 두고 약관 동의(E-01a)로 보낸다. 티켓이 이 창의 세션에 묶여 있어 새 창이어도 여기서 동의한다.
  */
 export function AuthCompletePage() {
   const navigate = useNavigate();
-  const [ticket] = useState(() => readLoginTicket(window.location.hash));
-  const [error, setError] = useState<unknown>(ticket ? null : new Error('로그인 정보가 없습니다.'));
+  const [callback] = useState(() => readAuthCallback(window.location.hash));
+  const [error, setError] = useState<unknown>(
+    callback ? null : new Error('로그인 정보가 없습니다.'),
+  );
   const returnTo = loginReturnTo();
   const embedded = returnTo?.startsWith(paths.embeddedWebex) ?? false;
 
   useEffect(() => {
-    if (!ticket) return;
+    if (!callback) return;
     // 티켓이 주소창·방문 기록에 남지 않게 지운다
     window.history.replaceState(window.history.state, '', window.location.pathname);
 
+    if (callback.status === 'SIGNUP') {
+      signupTicketStore.save(callback.ticket);
+      navigate(paths.embedded.signupConsent, { replace: true });
+      return;
+    }
+
     let active = true;
-    completeLogin(ticket).then(
+    completeLogin(callback.ticket).then(
       ({ token, returnTo: next }) => {
         if (!active) return;
-        const opener = window.opener as Window | null;
-        if (opener && !opener.closed) {
-          const message: LoginMessage = {
-            type: LOGIN_MESSAGE_TYPE,
-            token: {
-              accessToken: token.accessToken,
-              tokenType: token.tokenType,
-              expiresIn: token.expiresIn,
-            },
-          };
-          opener.postMessage(message, window.location.origin);
-          window.close();
-          return;
-        }
+        if (handOffToOpener(token)) return;
         navigate(next ?? paths.home, { replace: true });
       },
       (e: unknown) => {
@@ -49,7 +46,7 @@ export function AuthCompletePage() {
     return () => {
       active = false;
     };
-  }, [navigate, ticket]);
+  }, [navigate, callback]);
 
   const content = error ? (
     <StateView

@@ -1,10 +1,10 @@
-import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router';
 import { paths } from '@/app/paths';
 import { isApiError } from '@/shared/api';
+import { handOffToOpener } from '@/shared/auth/login';
+import { signupTicketStore } from '@/shared/auth/signupTicket';
 import { tokenStore } from '@/shared/auth/tokenStore';
-import { displayName, needsSignup, type User } from '@/shared/model';
 import {
   Avatar,
   BottomBar,
@@ -14,85 +14,77 @@ import {
   Hint,
   PageHeader,
   Screen,
-  StateView,
   StatusDot,
 } from '@/shared/ui';
 import styles from './SignupConsentPage.module.css';
-import { meKey, useAgreementsMutation, useMe } from './signupQueries';
+import { useSignupMutation } from './signupQueries';
 import { TermsDialog } from './TermsDialog';
 import { allAgreed, noneAgreed, requiredAgreed, TERMS, toggleAll, type Agreements } from './terms';
 
+/** 가입 티켓이 만료됐거나 다른 브라우저 세션의 것이다 → 처음부터 다시 로그인해야 한다 */
+function isTicketError(e: unknown): boolean {
+  return isApiError(e) && (e.status === 401 || e.code === 'INVALID_LOGIN_TICKET');
+}
+
 /**
- * E-01a 회원가입 · 약관 동의 (B-13). Webex 로그인(U01~U03)을 마친 뒤, 약관에 아직 동의하지 않은 사용자가 온다.
- * 동의 없이 '처음으로' 나가면 로그아웃한다. 다음에 로그인하면 진입 화면이 다시 이리로 보낸다.
+ * E-01a 회원가입 · 약관 동의 (B-13, 이슈 #26).
+ * Webex 로그인 콜백이 status=SIGNUP 으로 돌아온 신규 사용자가 온다. 가입 티켓과 동의 항목을 보내면(POST /auth/signup)
+ * 가입이 끝나고 MOA 토큰을 받는다. 새 창 로그인이었으면 토큰을 패널에 넘기고 창을 닫는다.
+ * 동의 없이 '처음으로' 나가면 티켓을 버린다. 다음에 로그인하면 다시 SIGNUP 으로 돌아온다.
  */
 export function SignupConsentPage() {
   const navigate = useNavigate();
-  const qc = useQueryClient();
-  const me = useMe();
+  const [ticket] = useState(() => signupTicketStore.get());
+  const [agreed, setAgreed] = useState<Agreements>(noneAgreed);
+  const [doc, setDoc] = useState<string | null>(null);
+  const save = useSignupMutation();
 
   const leave = () => {
-    tokenStore.clear();
-    qc.removeQueries({ queryKey: meKey });
+    signupTicketStore.clear();
+    // 새 창이면 닫는다 (패널은 '로그인 창이 닫혔습니다'를 보여 준다)
+    const opener = window.opener as Window | null;
+    if (opener && !opener.closed) {
+      window.close();
+      return;
+    }
     navigate(paths.embedded.login, { replace: true });
   };
   const header = <PageHeader back={{ onClick: leave, label: '처음으로' }} />;
 
-  if (!tokenStore.getAccessToken()) return <Navigate to={paths.embedded.login} replace />;
-  if (me.isPending) {
+  // 가입 중인 사용자가 아니다: 이미 로그인했으면 진입 화면, 아니면 로그인
+  if (!ticket && !save.isSuccess) {
     return (
-      <Screen header={header}>
-        <StateView kind="loading" description="계정 정보를 불러오는 중입니다" />
-      </Screen>
+      <Navigate
+        to={tokenStore.getAccessToken() ? paths.embedded.entry : paths.embedded.login}
+        replace
+      />
     );
   }
-  if (me.isError) {
-    if (isApiError(me.error) && me.error.status === 401) {
-      tokenStore.clear();
-      return <Navigate to={paths.embedded.login} replace state={{ loginReason: 'expired' }} />;
-    }
-    return (
-      <Screen header={header}>
-        <StateView
-          kind="error"
-          title="계정 정보를 불러오지 못했습니다"
-          error={me.error}
-          actions={
-            <Button variant="secondary" onClick={() => void me.refetch()}>
-              다시 시도
-            </Button>
-          }
-        />
-      </Screen>
-    );
-  }
-  return <ConsentForm user={me.data} header={header} />;
-}
 
-function ConsentForm({ user, header }: { user: User; header: React.ReactNode }) {
-  const navigate = useNavigate();
-  const [agreed, setAgreed] = useState<Agreements>(noneAgreed);
-  const [doc, setDoc] = useState<string | null>(null);
-  const save = useAgreementsMutation();
-
-  // 이미 가입을 마친 사용자 (저장 직후는 완료 화면으로 가는 중이라 제외)
-  if (!needsSignup(user) && !save.isSuccess) {
-    return <Navigate to={paths.embedded.entry} replace />;
-  }
-
-  const canSubmit = requiredAgreed(agreed) && !save.isPending;
+  const ticketExpired = isTicketError(save.error);
+  const canSubmit = !!ticket && requiredAgreed(agreed) && !save.isPending && !ticketExpired;
   const submit = () => {
-    if (!canSubmit) return;
-    save.mutate(agreed, {
-      onSuccess: () => navigate(paths.embedded.signupDone, { replace: true }),
-    });
+    if (!canSubmit || !ticket) return;
+    save.mutate(
+      { ticket, agreements: agreed },
+      {
+        onSuccess: (token) => {
+          if (handOffToOpener(token, true)) return;
+          navigate(paths.embedded.signupDone, { replace: true });
+        },
+        onError: (e) => {
+          if (isTicketError(e)) signupTicketStore.clear();
+        },
+      },
+    );
   };
   const errorText = save.error
-    ? isApiError(save.error)
-      ? save.error.message
-      : '가입하지 못했습니다. 다시 시도해 주세요.'
+    ? ticketExpired
+      ? '가입 확인 시간이 지났습니다. 처음부터 다시 로그인해 주세요.'
+      : isApiError(save.error)
+        ? save.error.message
+        : '가입하지 못했습니다. 다시 시도해 주세요.'
     : null;
-  const name = displayName(user);
 
   return (
     <Screen
@@ -100,16 +92,22 @@ function ConsentForm({ user, header }: { user: User; header: React.ReactNode }) 
       bodyClassName={styles.body}
       footer={
         <BottomBar>
-          <Button
-            variant="primary"
-            size="xl"
-            block
-            disabled={!canSubmit}
-            aria-busy={save.isPending}
-            onClick={submit}
-          >
-            동의하고 가입하기
-          </Button>
+          {ticketExpired ? (
+            <Button variant="primary" size="xl" block onClick={leave}>
+              다시 로그인
+            </Button>
+          ) : (
+            <Button
+              variant="primary"
+              size="xl"
+              block
+              disabled={!canSubmit}
+              aria-busy={save.isPending}
+              onClick={submit}
+            >
+              동의하고 가입하기
+            </Button>
+          )}
           {errorText ? (
             <p className={styles.error} role="alert">
               {errorText}
@@ -125,11 +123,11 @@ function ConsentForm({ user, header }: { user: User; header: React.ReactNode }) 
         <h1 className={styles.title}>서비스 이용에 동의해 주세요</h1>
       </div>
 
+      {/* TODO(명세): 가입 전에는 이름·이메일을 받을 API 가 없어 계정 이름 대신 Webex 계정 확인만 보여 준다 (이슈 #26) */}
       <div className={styles.account}>
-        <Avatar name={name} size={36} decorative />
+        <Avatar name="Webex" size={36} decorative />
         <span className={styles.accountText}>
-          <span className={styles.accountName}>{name}</span>
-          {user.email && <span className={styles.accountEmail}>{user.email}</span>}
+          <span className={styles.accountName}>Webex 계정</span>
         </span>
         <span className={styles.verified}>
           <StatusDot tone="success" />

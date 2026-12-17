@@ -6,12 +6,12 @@ import { isWebexContextError } from '@/shared/webex/WebexContextError';
 
 /**
  * B-10 진입 순서: Webex 회의 정보(E02·E03) → 로그인 확인(U04) → 약관 동의 확인(B-13) → 현재 회의 조회(A03).
+ * 가입(약관 동의)은 로그인 콜백의 status=SIGNUP 으로만 시작한다 (이슈 #26).
  * 화면 이동은 entryRedirect 가 정하고, 이동하지 않는 결과는 진입 화면이 상태로 보여 준다.
  */
 export type EntryResult =
   | { kind: 'outside-webex'; error: unknown }
-  | { kind: 'login'; reason: 'no-token' | 'expired' }
-  | { kind: 'signup'; user: User }
+  | { kind: 'login'; reason: 'no-token' | 'expired' | 'signup' }
   | { kind: 'meeting'; context: WebexContext; user: User; meeting: Meeting }
   | { kind: 'unregistered'; context: WebexContext; user: User }
   | { kind: 'forbidden'; error: unknown }
@@ -46,8 +46,12 @@ export async function resolveEntry(deps: EntryDeps, signal?: AbortSignal): Promi
     return { kind: 'error', error };
   }
 
-  // 처음 로그인한 사용자는 약관 동의(회원가입)를 먼저 마친다
-  if (needsSignup(user)) return { kind: 'signup', user };
+  // 약관 동의 전 사용자의 토큰이면 버리고 다시 로그인한다. 다시 로그인하면 콜백이 SIGNUP 으로 와서 약관 동의로 간다.
+  // (moa_backend 는 가입을 마친 사용자에게만 토큰을 주므로 정상 흐름에서는 오지 않는다)
+  if (needsSignup(user)) {
+    deps.clearToken();
+    return { kind: 'login', reason: 'signup' };
+  }
 
   try {
     const meeting = await deps.findMeeting(context.meeting.id, signal);
@@ -69,8 +73,6 @@ export function entryRedirect(result: EntryResult): string | null {
   switch (result.kind) {
     case 'login':
       return paths.embedded.login;
-    case 'signup':
-      return paths.embedded.signupConsent;
     case 'meeting':
       // 종료된 회의는 요약(E-05), 진행 중이면 AI 채팅(E-03)
       return result.meeting.meetingStatus === 'ENDED'

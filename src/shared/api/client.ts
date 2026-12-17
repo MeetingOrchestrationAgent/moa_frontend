@@ -14,6 +14,8 @@ export interface RequestOptions {
   /** 예: Idempotency-Key (A12) */
   headers?: Record<string, string>;
   signal?: AbortSignal;
+  /** 세션 쿠키를 함께 보낼 때 'include'. 로그인 티켓 교환은 OAuth 를 시작한 브라우저의 세션이 필요하다 */
+  credentials?: RequestCredentials;
 }
 
 export interface ApiClientConfig {
@@ -50,7 +52,7 @@ export function createApiClient(config: ApiClientConfig) {
   const doFetch = config.fetch ?? ((...args: Parameters<typeof fetch>) => fetch(...args));
 
   async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-    const { method = 'GET', query, body, headers, signal } = options;
+    const { method = 'GET', query, body, headers, signal, credentials } = options;
     const finalHeaders: Record<string, string> = { Accept: 'application/json', ...headers };
     if (body !== undefined) finalHeaders['Content-Type'] = 'application/json';
     if (config.devUser) finalHeaders['X-Dev-User'] = config.devUser;
@@ -64,6 +66,7 @@ export function createApiClient(config: ApiClientConfig) {
         headers: finalHeaders,
         body: body === undefined ? undefined : JSON.stringify(body),
         signal,
+        ...(credentials ? { credentials } : {}),
       });
     } catch (cause) {
       const aborted = cause instanceof DOMException && cause.name === 'AbortError';
