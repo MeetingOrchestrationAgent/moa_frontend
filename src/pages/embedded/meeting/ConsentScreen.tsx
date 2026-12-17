@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { paths } from '@/app/paths';
 import { isApiError } from '@/shared/api';
 import type { MeetingDetail } from '@/shared/model';
-import { BottomBar, Button, Checkbox, Hint, MoaMark, PageHeader, Screen } from '@/shared/ui';
+import { BottomBar, Button, Checkbox, Hint, MoaMark, Screen } from '@/shared/ui';
 import styles from './ConsentScreen.module.css';
 import { useConsentMutation } from './meetingQueries';
 import { formatDateTime } from './meetingStatus';
+import { EmbeddedHeader } from '../EmbeddedHeader';
 
 export interface ConsentScreenProps {
   meeting: MeetingDetail;
@@ -36,7 +37,7 @@ export function ConsentScreen({ meeting, projectName, onClose }: ConsentScreenPr
   return (
     <Screen
       header={
-        <PageHeader
+        <EmbeddedHeader
           back={
             onClose
               ? { onClick: onClose, label: '회의로 돌아가기' }

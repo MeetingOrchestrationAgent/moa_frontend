@@ -1,17 +1,11 @@
 import { paths } from '@/app/paths';
 import type { MeetingDetail } from '@/shared/model';
-import {
-  cx,
-  MoreMenu,
-  PageHeader,
-  StatusDot,
-  Tabs,
-  type MenuItem,
-  type TabItem,
-} from '@/shared/ui';
+import { cx, MoreMenu, StatusDot, Tabs, type MenuItem, type TabItem } from '@/shared/ui';
 import styles from './MeetingHeader.module.css';
 import { formatElapsed, meetingStatusLine } from './meetingStatus';
 import { useNow } from './useNow';
+import { EmbeddedHeader } from '../EmbeddedHeader';
+import { projectContext } from '../project/projectRules';
 
 export interface MeetingHeaderProps {
   meeting: MeetingDetail;
@@ -35,9 +29,10 @@ export function MeetingHeader({ meeting, projectName, menuItems }: MeetingHeader
       ];
 
   return (
-    <PageHeader
+    <EmbeddedHeader
       back={{ to: paths.embedded.project(meeting.projectId), label: projectName ?? '프로젝트' }}
       actions={<MoreMenu items={menuItems} />}
+      context={projectName ? projectContext(projectName) : undefined}
       title={meeting.title}
       subtitle={<StatusLineView meeting={meeting} />}
       tabs={<Tabs label="회의 화면" items={tabs} />}

@@ -3,11 +3,11 @@ import { paths } from '@/app/paths';
 import { FIXTURE_SCENARIOS, type FixtureScenario } from '@/shared/api/fixtures/scenario';
 import { tokenStore } from '@/shared/auth/tokenStore';
 import {
-  AppHeader,
   Avatar,
   AvatarStack,
   BottomBar,
   Button,
+  HeaderUser,
   Hint,
   IconButton,
   MicIcon,
@@ -48,10 +48,14 @@ export function DevUiPage() {
   return (
     <Screen
       header={
-        <AppHeader
-          userName="김지훈"
-          notificationsTo={paths.embedded.notifications}
-          unreadCount={1}
+        <PageHeader
+          end={
+            <HeaderUser
+              userName="김지훈"
+              notificationsTo={paths.embedded.notifications}
+              unreadCount={1}
+            />
+          }
         />
       }
       bodyClassName={styles.body}

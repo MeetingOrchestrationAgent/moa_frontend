@@ -7,7 +7,6 @@ import {
   ChevronRightIcon,
   cx,
   IconButton,
-  PageHeader,
   Screen,
   SettingsIcon,
   StateView,
@@ -31,6 +30,7 @@ import {
   sortMembers,
   errorText,
 } from './projectRules';
+import { EmbeddedHeader } from '../EmbeddedHeader';
 
 /** E-02b 프로젝트 상세 (B-15) */
 export function ProjectDetailPage() {
@@ -44,23 +44,16 @@ export function ProjectDetailPage() {
 function ProjectDetail({ project }: { project: Project }) {
   return (
     <Screen
-      header={
-        <PageHeader
-          back={{ to: paths.embedded.projects, label: '프로젝트' }}
-          actions={
-            <IconButton
-              to={paths.embedded.projectSettings(project.projectId)}
-              label="프로젝트 설정"
-            >
-              <SettingsIcon />
-            </IconButton>
-          }
-        />
-      }
+      header={<EmbeddedHeader back={{ to: paths.embedded.projects, label: '프로젝트' }} />}
       bodyClassName={cx(styles.page, styles.detail)}
     >
       <div className={styles.block}>
-        <h1 className={styles.h1}>{project.name}</h1>
+        <div className={styles.titleRow}>
+          <h1 className={styles.h1}>{project.name}</h1>
+          <IconButton to={paths.embedded.projectSettings(project.projectId)} label="프로젝트 설정">
+            <SettingsIcon />
+          </IconButton>
+        </div>
         {/* TODO(명세): 디자인의 프로젝트 설명은 Project 에 없다 (이슈 #19) */}
         <ConnectMeeting projectId={project.projectId} />
         <Members projectId={project.projectId} />

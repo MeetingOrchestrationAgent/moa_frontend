@@ -3,16 +3,17 @@ import { useParams } from 'react-router';
 import { paths } from '@/app/paths';
 import { isApiError } from '@/shared/api';
 import type { Project } from '@/shared/model';
-import { Button, PageHeader, Screen, StateView } from '@/shared/ui';
+import { Button, Screen, StateView } from '@/shared/ui';
 import { useProject } from './projectQueries';
+import { EmbeddedHeader } from '../EmbeddedHeader';
 
 /** P03 을 읽고, 불러오는 중·권한 없음·없음·오류는 이 틀이 보여 준다 */
 export function ProjectGate({
   back,
   children,
 }: {
-  /** 상태 화면의 뒤로가기 */
-  back: (projectId: string) => { to: string; label: string };
+  /** 상태 화면의 뒤로가기. 없으면 로고만 보인다 */
+  back?: (projectId: string) => { to: string; label: string };
   children: (project: Project) => ReactNode;
 }) {
   const { projectId = '' } = useParams();
@@ -22,7 +23,7 @@ export function ProjectGate({
 
   const status = project.isError && isApiError(project.error) ? project.error.status : 0;
   return (
-    <Screen header={<PageHeader back={back(projectId)} />}>
+    <Screen header={<EmbeddedHeader back={back?.(projectId)} />}>
       {project.isPending ? (
         <StateView kind="loading" description="프로젝트를 불러오는 중입니다" />
       ) : status === 403 ? (

@@ -4,13 +4,12 @@
   background: var(--moa-color-surface);
 }
 
-/* 로고 헤더 (E-02, E-06) */
-.app {
-  height: var(--moa-header-app);
-  padding: 0 var(--moa-page-padding-x);
-  display: flex;
+/* 로고 (뒤로 가기가 없는 목록 화면). 뒤로 가기 화살표와 같은 자리에서 시작한다 */
+.brandMark {
+  display: inline-flex;
   align-items: center;
   gap: var(--moa-space-8);
+  padding-left: var(--moa-space-4);
 }
 
 .brand {
@@ -21,6 +20,14 @@
 
 .end {
   margin-left: auto;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--moa-space-4);
+}
+
+/* 알림 · 내 프로필 (모든 화면 공통) */
+.user {
   display: flex;
   align-items: center;
   gap: var(--moa-space-4);
@@ -51,17 +58,16 @@
   gap: var(--moa-space-8);
 }
 
+/* 뒤로 가기: 화살표만 */
 .back {
-  min-width: 0;
+  flex: none;
+  width: var(--moa-control-md);
   height: var(--moa-control-md);
   display: inline-flex;
   align-items: center;
-  gap: var(--moa-space-4);
-  padding: 0 var(--moa-space-8) 0 var(--moa-space-4);
+  justify-content: center;
   border-radius: var(--moa-radius-sm);
   color: var(--moa-color-text-muted);
-  font-size: var(--moa-font-size-md);
-  font-weight: var(--moa-font-weight-medium);
   text-decoration: none;
 }
 .back:hover {
@@ -69,29 +75,50 @@
   color: var(--moa-color-text);
 }
 
+.back:hover .context {
+  color: var(--moa-color-text);
+}
+
 .backButton {
   border: 0;
+  padding: 0;
   background: transparent;
-  font: inherit;
-  font-size: var(--moa-font-size-md);
-  font-weight: var(--moa-font-weight-medium);
-  letter-spacing: inherit;
   cursor: pointer;
 }
 
-.backLabel {
+.actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  /* 아이콘 버튼 여백만큼 당겨 제목 오른쪽 끝을 맞춘다 */
+  margin-right: calc(var(--moa-space-8) * -1);
+}
+
+/* 제목 · 부제 (회의 화면) */
+.backWithText {
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+  justify-content: flex-start;
+  gap: var(--moa-space-4);
+  padding: 0 var(--moa-space-8);
+}
+
+.backWithText > svg {
+  flex: none;
+}
+
+.context {
+  min-width: 0;
+  font-size: var(--moa-font-size-sm);
+  font-weight: var(--moa-font-weight-medium);
+  color: var(--moa-color-text-subtle);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.actions {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-}
-
-/* 제목 · 부제 (회의 화면) */
 .titleBlock {
   padding: 0 var(--moa-page-padding-x) var(--moa-space-4);
   display: flex;
@@ -99,7 +126,16 @@
   gap: var(--moa-space-4);
 }
 
+.titleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--moa-space-8);
+  min-width: 0;
+}
+
 .title {
+  min-width: 0;
   margin: 0;
   font-size: var(--moa-font-size-xl);
   font-weight: var(--moa-font-weight-semibold);

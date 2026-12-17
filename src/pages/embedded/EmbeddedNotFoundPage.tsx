@@ -1,9 +1,10 @@
 import { paths } from '@/app/paths';
-import { AppHeader, Button, Screen, StateView } from '@/shared/ui';
+import { Button, Screen, StateView } from '@/shared/ui';
+import { EmbeddedHeader } from './EmbeddedHeader';
 
 export function EmbeddedNotFoundPage() {
   return (
-    <Screen header={<AppHeader />}>
+    <Screen header={<EmbeddedHeader />}>
       <StateView
         kind="empty"
         title="화면을 찾을 수 없습니다"
