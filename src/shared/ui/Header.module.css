@@ -170,10 +170,3 @@
     height: var(--moa-control-md);
   }
 }
-
-/* 아주 낮은 패널: 회의 제목 위 프로젝트 이름을 숨겨 대화 영역을 지킨다 */
-@media (max-height: 520px) {
-  .eyebrow {
-    display: none;
-  }
-}
