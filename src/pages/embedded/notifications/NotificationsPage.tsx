@@ -20,6 +20,7 @@ import {
   type TextPart,
 } from './notificationRules';
 import styles from './NotificationsPage.module.css';
+import { HeaderUserSlot } from '../HeaderUserSlot';
 
 /**
  * E-07 알림 (B-16). 처리 대기(참여 요청 수락·거절)와 이전 알림.
@@ -38,7 +39,12 @@ export function NotificationsPage() {
     if (list.isSuccess) markAllRead();
   }, [list.isSuccess, markAllRead]);
 
-  const header = <PageHeader back={{ to: paths.embedded.projects, label: '프로젝트' }} />;
+  const header = (
+    <PageHeader
+      end={<HeaderUserSlot />}
+      back={{ to: paths.embedded.projects, label: '프로젝트' }}
+    />
+  );
 
   if (list.isPending) {
     return (

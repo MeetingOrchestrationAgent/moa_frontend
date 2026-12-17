@@ -6,6 +6,7 @@ import { BottomBar, Button, Checkbox, Hint, MoaMark, PageHeader, Screen } from '
 import styles from './ConsentScreen.module.css';
 import { useConsentMutation } from './meetingQueries';
 import { formatDateTime } from './meetingStatus';
+import { HeaderUserSlot } from '../HeaderUserSlot';
 
 export interface ConsentScreenProps {
   meeting: MeetingDetail;
@@ -37,6 +38,7 @@ export function ConsentScreen({ meeting, projectName, onClose }: ConsentScreenPr
     <Screen
       header={
         <PageHeader
+          end={<HeaderUserSlot />}
           back={
             onClose
               ? { onClick: onClose, label: '회의로 돌아가기' }

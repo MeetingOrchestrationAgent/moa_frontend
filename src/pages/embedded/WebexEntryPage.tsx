@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router';
 import { AppHeader, Button, Screen, StateView, VideoIcon } from '@/shared/ui';
 import { entryDeps } from './entry/entryDeps';
 import { entryRedirect, resolveEntry } from './entry/resolveEntry';
+import { HeaderUserSlot } from './HeaderUserSlot';
 
 /**
  * /embedded/webex 진입 (B-10). Webex 회의 정보 → 로그인 확인 → 현재 회의 조회 후 알맞은 화면으로 보낸다.
@@ -63,5 +64,5 @@ export function WebexEntryPage() {
     );
   }
 
-  return <Screen header={<AppHeader />}>{body}</Screen>;
+  return <Screen header={<AppHeader end={<HeaderUserSlot />} />}>{body}</Screen>;
 }

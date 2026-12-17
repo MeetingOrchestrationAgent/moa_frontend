@@ -19,6 +19,7 @@ import {
   projectNameError,
   errorText,
 } from './projectRules';
+import { HeaderUserSlot } from '../HeaderUserSlot';
 
 /** E-02d 프로젝트 설정 + E-02e 삭제 확인 (B-15) */
 export function ProjectSettingsPage() {
@@ -49,7 +50,10 @@ function SettingsView({ project }: { project: Project }) {
   return (
     <Screen
       header={
-        <PageHeader back={{ to: paths.embedded.project(project.projectId), label: project.name }} />
+        <PageHeader
+          end={<HeaderUserSlot />}
+          back={{ to: paths.embedded.project(project.projectId), label: project.name }}
+        />
       }
       bodyClassName={styles.settings}
     >

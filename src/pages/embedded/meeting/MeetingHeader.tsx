@@ -12,6 +12,7 @@ import {
 import styles from './MeetingHeader.module.css';
 import { formatElapsed, meetingStatusLine } from './meetingStatus';
 import { useNow } from './useNow';
+import { HeaderUserSlot } from '../HeaderUserSlot';
 
 export interface MeetingHeaderProps {
   meeting: MeetingDetail;
@@ -36,6 +37,7 @@ export function MeetingHeader({ meeting, projectName, menuItems }: MeetingHeader
 
   return (
     <PageHeader
+      end={<HeaderUserSlot />}
       back={{ to: paths.embedded.project(meeting.projectId), label: projectName ?? '프로젝트' }}
       actions={<MoreMenu items={menuItems} />}
       title={meeting.title}

@@ -21,7 +21,7 @@ import {
 import { isWebexContextError } from '@/shared/webex/WebexContextError';
 import { errorText } from '../project/projectRules';
 import { useMe } from '../signup/signupQueries';
-import { useLogout } from '../useLogout';
+import { HeaderUserSlot } from '../HeaderUserSlot';
 import { useCancelJoinRequest, useJoinTarget, useSendJoinRequest } from './joinQueries';
 import { formatClock, joinStep } from './joinRules';
 import styles from './JoinRequestPage.module.css';
@@ -35,7 +35,6 @@ export function JoinRequestPage() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const me = useMe();
-  const logout = useLogout();
   const join = useJoinTarget();
   const send = useSendJoinRequest();
   const cancel = useCancelJoinRequest();
@@ -51,13 +50,7 @@ export function JoinRequestPage() {
     navigate(to, { replace: true });
   }, [navigate, qc, to]);
 
-  // 로그인 전(Webex 밖 등)이면 아바타를 숨기고, 불러오는 중이면 빈 아바타
-  const header = (
-    <AppHeader
-      userName={me.data ? displayName(me.data) : me.isLoading ? null : undefined}
-      account={me.data ? { email: me.data.email, onLogout: logout } : undefined}
-    />
-  );
+  const header = <AppHeader end={<HeaderUserSlot />} />;
 
   if (join.isPending || to) {
     return (

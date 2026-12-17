@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { paths } from '@/app/paths';
-import { displayName, type Project } from '@/shared/model';
+import type { Project } from '@/shared/model';
 import {
   AppHeader,
   Button,
@@ -12,9 +12,7 @@ import {
   StateView,
   VideoIcon,
 } from '@/shared/ui';
-import { useMe } from '../signup/signupQueries';
-import { useLogout } from '../useLogout';
-import { useUnreadCount } from '../notifications/notificationQueries';
+import { HeaderUserSlot } from '../HeaderUserSlot';
 import styles from './Project.module.css';
 import { ProjectNameDialog } from './ProjectNameDialog';
 import { useCreateProject, useCurrentWebexMeeting, useProjects } from './projectQueries';
@@ -22,9 +20,6 @@ import { formatDate, ROLE_LABEL } from './projectRules';
 
 /** E-02 프로젝트 목록 (B-15) */
 export function ProjectsPage() {
-  const unread = useUnreadCount();
-  const me = useMe();
-  const logout = useLogout();
   const projects = useProjects();
   const current = useCurrentWebexMeeting();
   const create = useCreateProject();
@@ -94,14 +89,7 @@ export function ProjectsPage() {
 
   return (
     <Screen
-      header={
-        <AppHeader
-          userName={me.data ? displayName(me.data) : null}
-          notificationsTo={paths.embedded.notifications}
-          unreadCount={unread.data ?? 0}
-          account={{ email: me.data?.email, onLogout: logout }}
-        />
-      }
+      header={<AppHeader end={<HeaderUserSlot />} />}
       bodyClassName={cx(styles.page, styles.list)}
     >
       <div className={styles.titleRow}>

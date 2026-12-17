@@ -14,6 +14,7 @@ import { MeetingHeader } from './MeetingHeader';
 import styles from './MeetingLayout.module.css';
 import { useConsentMutation, useMeetingDetail, useProject } from './meetingQueries';
 import { agentNotice, collectionNotice } from './meetingStatus';
+import { HeaderUserSlot } from '../HeaderUserSlot';
 
 /**
  * meetings/:meetingId 공통 틀 (B-11). A02 로 회의 상태를 읽고
@@ -29,7 +30,14 @@ export function MeetingLayout() {
 
   if (meeting.isPending) {
     return (
-      <Screen header={<PageHeader back={{ to: paths.embedded.projects, label: '프로젝트' }} />}>
+      <Screen
+        header={
+          <PageHeader
+            end={<HeaderUserSlot />}
+            back={{ to: paths.embedded.projects, label: '프로젝트' }}
+          />
+        }
+      >
         <StateView kind="loading" description="회의 정보를 불러오는 중입니다" />
       </Screen>
     );
@@ -38,7 +46,14 @@ export function MeetingLayout() {
   if (meeting.isError) {
     const status = isApiError(meeting.error) ? meeting.error.status : 0;
     return (
-      <Screen header={<PageHeader back={{ to: paths.embedded.projects, label: '프로젝트' }} />}>
+      <Screen
+        header={
+          <PageHeader
+            end={<HeaderUserSlot />}
+            back={{ to: paths.embedded.projects, label: '프로젝트' }}
+          />
+        }
+      >
         {status === 403 ? (
           <StateView
             kind="forbidden"

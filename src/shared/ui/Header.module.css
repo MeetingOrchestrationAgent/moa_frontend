@@ -21,6 +21,14 @@
 
 .end {
   margin-left: auto;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--moa-space-4);
+}
+
+/* 알림 · 내 프로필 (모든 화면 공통) */
+.user {
   display: flex;
   align-items: center;
   gap: var(--moa-space-4);
@@ -86,9 +94,11 @@
 }
 
 .actions {
-  margin-left: auto;
+  flex: none;
   display: flex;
   align-items: center;
+  /* 아이콘 버튼 여백만큼 당겨 제목 오른쪽 끝을 맞춘다 */
+  margin-right: calc(var(--moa-space-8) * -1);
 }
 
 /* 제목 · 부제 (회의 화면) */
@@ -99,7 +109,16 @@
   gap: var(--moa-space-4);
 }
 
+.titleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--moa-space-8);
+  min-width: 0;
+}
+
 .title {
+  min-width: 0;
   margin: 0;
   font-size: var(--moa-font-size-xl);
   font-weight: var(--moa-font-weight-semibold);

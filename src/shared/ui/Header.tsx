@@ -8,8 +8,8 @@ import { MoreMenu } from './Menu';
 import menuStyles from './Menu.module.css';
 import { MoaMark } from './MoaMark';
 
-export interface AppHeaderProps {
-  /** 내 이름 (아바타 첫 글자) */
+export interface HeaderUserProps {
+  /** 내 이름 (아바타 첫 글자). undefined 면 아바타를 숨기고, null 이면 빈 아바타(불러오는 중) */
   userName?: string | null;
   /** 알림 화면 경로. 없으면 알림 버튼을 숨긴다 */
   notificationsTo?: To;
@@ -19,40 +19,58 @@ export interface AppHeaderProps {
   account?: { email?: string | null; onLogout: () => void };
 }
 
-/** 로고 헤더 (E-02 프로젝트 목록, E-06 참여 요청) */
-export function AppHeader({ userName, notificationsTo, unreadCount = 0, account }: AppHeaderProps) {
+/** 헤더 오른쪽의 알림 버튼과 내 아바타(계정 메뉴). 모든 화면의 머리에 같은 모양으로 들어간다 */
+export function HeaderUser({
+  userName,
+  notificationsTo,
+  unreadCount = 0,
+  account,
+}: HeaderUserProps) {
+  if (!notificationsTo && userName === undefined) return null;
+  return (
+    <div className={styles.user}>
+      {notificationsTo && (
+        <IconButton
+          to={notificationsTo}
+          label={unreadCount > 0 ? `알림 ${unreadCount}건` : '알림'}
+          className={styles.bell}
+        >
+          <BellIcon />
+          {unreadCount > 0 && <span className={styles.unread} />}
+        </IconButton>
+      )}
+      {userName !== undefined &&
+        (account ? (
+          <MoreMenu
+            label="계정 메뉴"
+            icon={<Avatar name={userName} size={26} decorative />}
+            heading={
+              <>
+                <span className={menuStyles.headingTitle}>{userName ?? '사용자'}</span>
+                {account.email && <span className={menuStyles.headingSub}>{account.email}</span>}
+              </>
+            }
+            items={[{ label: '로그아웃', onSelect: account.onLogout }]}
+          />
+        ) : (
+          <Avatar name={userName} size={26} />
+        ))}
+    </div>
+  );
+}
+
+export interface AppHeaderProps extends HeaderUserProps {
+  /** 오른쪽에 둘 내용. 주면 userName 등 대신 이것을 쓴다 (보통 화면 쪽 공통 HeaderUser) */
+  end?: ReactNode;
+}
+
+/** 로고 헤더 (목록 화면: E-02 프로젝트 목록, E-06 참여 요청 등) */
+export function AppHeader({ end, ...user }: AppHeaderProps) {
   return (
     <header className={`${styles.header} ${styles.app}`}>
       <MoaMark variant="md" />
       <span className={styles.brand}>MOA</span>
-      <div className={styles.end}>
-        {notificationsTo && (
-          <IconButton
-            to={notificationsTo}
-            label={unreadCount > 0 ? `알림 ${unreadCount}건` : '알림'}
-            className={styles.bell}
-          >
-            <BellIcon />
-            {unreadCount > 0 && <span className={styles.unread} />}
-          </IconButton>
-        )}
-        {userName !== undefined &&
-          (account ? (
-            <MoreMenu
-              label="계정 메뉴"
-              icon={<Avatar name={userName} size={26} decorative />}
-              heading={
-                <>
-                  <span className={menuStyles.headingTitle}>{userName ?? '사용자'}</span>
-                  {account.email && <span className={menuStyles.headingSub}>{account.email}</span>}
-                </>
-              }
-              items={[{ label: '로그아웃', onSelect: account.onLogout }]}
-            />
-          ) : (
-            <Avatar name={userName} size={26} />
-          ))}
-      </div>
+      <div className={styles.end}>{end ?? <HeaderUser {...user} />}</div>
     </header>
   );
 }
@@ -62,8 +80,10 @@ export interface PageHeaderProps {
   back?: { label: string } & (
     { to: To; onClick?: undefined } | { onClick: () => void; to?: undefined }
   );
-  /** 오른쪽 동작 (설정, 더 보기 등 IconButton) */
+  /** 이 화면의 동작 (더 보기 등). 제목이 있으면 제목 줄 오른쪽, 없으면 맨 위 줄에 둔다 */
   actions?: ReactNode;
+  /** 맨 위 줄 오른쪽 (모든 화면 공통: 알림 · 내 프로필) */
+  end?: ReactNode;
   /** 회의 화면 제목 */
   title?: ReactNode;
   /** 제목 아래 줄 (연결 상태, 종료 시각) */
@@ -72,8 +92,11 @@ export interface PageHeaderProps {
   tabs?: ReactNode;
 }
 
-/** 뒤로가기 헤더. 제목·부제·탭은 회의 화면에서만 쓴다. */
-export function PageHeader({ back, actions, title, subtitle, tabs }: PageHeaderProps) {
+/**
+ * 뒤로가기 헤더. 맨 위 줄은 뒤로 가기 + 공통 동작(end), 그 아래 제목 줄에 이 화면의 동작(actions).
+ * 제목·부제·탭은 회의 화면에서만 쓴다.
+ */
+export function PageHeader({ back, actions, end, title, subtitle, tabs }: PageHeaderProps) {
   return (
     <header className={styles.header}>
       <div className={styles.bar}>
@@ -93,11 +116,21 @@ export function PageHeader({ back, actions, title, subtitle, tabs }: PageHeaderP
             <span className={styles.backLabel}>{back.label}</span>
           </Link>
         )}
-        {actions && <div className={styles.actions}>{actions}</div>}
+        {(end || (actions && !title)) && (
+          <div className={styles.end}>
+            {!title && actions}
+            {end}
+          </div>
+        )}
       </div>
       {(title || subtitle) && (
         <div className={styles.titleBlock}>
-          {title && <h1 className={styles.title}>{title}</h1>}
+          {title && (
+            <div className={styles.titleRow}>
+              <h1 className={styles.title}>{title}</h1>
+              {actions && <div className={styles.actions}>{actions}</div>}
+            </div>
+          )}
           {subtitle && <div className={styles.subtitle}>{subtitle}</div>}
         </div>
       )}

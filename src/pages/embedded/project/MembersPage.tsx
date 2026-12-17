@@ -16,6 +16,7 @@ import {
   sortMembers,
   errorText,
 } from './projectRules';
+import { HeaderUserSlot } from '../HeaderUserSlot';
 
 /** E-02c 프로젝트 멤버 (B-15) */
 export function MembersPage() {
@@ -100,7 +101,10 @@ function MembersView({ project }: { project: Project }) {
   return (
     <Screen
       header={
-        <PageHeader back={{ to: paths.embedded.project(project.projectId), label: project.name }} />
+        <PageHeader
+          end={<HeaderUserSlot />}
+          back={{ to: paths.embedded.project(project.projectId), label: project.name }}
+        />
       }
       bodyClassName={styles.page}
     >
