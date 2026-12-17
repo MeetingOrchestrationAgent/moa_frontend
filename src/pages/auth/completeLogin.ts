@@ -2,10 +2,19 @@ import { exchangeLoginTicket, type TokenResponse } from '@/shared/api/endpoints'
 import { takeReturnTo } from '@/shared/auth/login';
 import { tokenStore } from '@/shared/auth/tokenStore';
 
-/** URL 프래그먼트의 loginTicket (U02 → /auth/complete#loginTicket=...) */
-export function readLoginTicket(hash: string): string | null {
+/** 로그인 콜백 결과. LOGIN 은 기존 사용자, SIGNUP 은 약관 동의 전 신규 사용자 */
+export interface AuthCallback {
+  status: 'LOGIN' | 'SIGNUP';
+  ticket: string;
+}
+
+/** URL 프래그먼트 (/auth/complete#status=LOGIN|SIGNUP&ticket=...) */
+export function readAuthCallback(hash: string): AuthCallback | null {
   const params = new URLSearchParams(hash.replace(/^#/, ''));
-  return params.get('loginTicket');
+  const status = params.get('status');
+  const ticket = params.get('ticket');
+  if (!ticket || (status !== 'LOGIN' && status !== 'SIGNUP')) return null;
+  return { status, ticket };
 }
 
 export interface CompletedLogin {

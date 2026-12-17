@@ -42,12 +42,13 @@ describe('resolveEntry', () => {
     expect(d.clearToken).toHaveBeenCalled();
   });
 
-  it('약관에 동의하지 않은 사용자는 회의 조회 전에 회원가입으로', async () => {
+  it('약관에 동의하지 않은 사용자의 토큰이면 버리고 다시 로그인 (가입은 콜백 SIGNUP 으로 시작)', async () => {
     const d = deps({ getMe: vi.fn().mockResolvedValue({ ...fixtureUser, termsAgreedAt: null }) });
     const r = await resolveEntry(d);
-    expect(r).toMatchObject({ kind: 'signup' });
+    expect(r).toEqual({ kind: 'login', reason: 'signup' });
+    expect(d.clearToken).toHaveBeenCalled();
     expect(d.findMeeting).not.toHaveBeenCalled();
-    expect(entryRedirect(r)).toBe('/embedded/webex/signup/consent');
+    expect(entryRedirect(r)).toBe('/embedded/webex/login');
   });
 
   it('약관 필드를 보내지 않는 서버면 가입을 마친 것으로 본다', async () => {

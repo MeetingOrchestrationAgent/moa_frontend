@@ -1,5 +1,5 @@
 import type { FixtureScenario } from './scenario';
-import type { MeetingDetail } from '@/shared/model';
+import type { MeetingDetail, User } from '@/shared/model';
 import { isInteractionFinished } from '@/shared/model';
 import { FIXTURE_LOGIN_TICKET } from './data';
 import { endedInteractions, endedTranscripts, readySummary, SUMMARY_TEXT } from './endedData';
@@ -63,29 +63,23 @@ function requireAuth(req: FixtureRequest): FixtureResponse | null {
   return null;
 }
 
+function invalidTicket(): FixtureResponse {
+  return error(401, 'INVALID_LOGIN_TICKET', '로그인 티켓이 유효하지 않거나 만료되었습니다.');
+}
+
+function tokenBody(user: User) {
+  return { accessToken: 'dev-fixture-access-token', tokenType: 'Bearer', expiresIn: 60 * 60, user };
+}
+
 export const fixtureHandlers: FixtureHandler[] = [
-  // U03. 일회용 loginTicket → MOA 토큰
+  // U03. 기존 사용자의 일회용 티켓 → MOA 토큰 (moa_backend POST /auth/login, 이슈 #26)
   {
     method: 'POST',
-    path: '/v1/auth/token',
+    path: '/v1/auth/login',
     respond: (req) => {
-      const ticket = (req.body as { loginTicket?: string } | undefined)?.loginTicket;
-      if (ticket !== FIXTURE_LOGIN_TICKET) {
-        return error(
-          401,
-          'INVALID_LOGIN_TICKET',
-          '로그인 정보가 만료되었습니다. 다시 로그인해 주세요.',
-        );
-      }
-      return {
-        status: 200,
-        body: {
-          accessToken: 'dev-fixture-access-token',
-          tokenType: 'Bearer',
-          expiresIn: 60 * 60,
-          user: readFixtureUser(req.scenario),
-        },
-      };
+      const ticket = (req.body as { ticket?: string } | undefined)?.ticket;
+      if (ticket !== FIXTURE_LOGIN_TICKET) return invalidTicket();
+      return { status: 200, body: tokenBody(readFixtureUser(req.scenario)) };
     },
   },
   // U04. 로그인 사용자
@@ -99,18 +93,17 @@ export const fixtureHandlers: FixtureHandler[] = [
       return requireAuth(req) ?? { status: 200, body: readFixtureUser(req.scenario) };
     },
   },
-  // 약관 동의 저장 — 명세에 없어 이슈 #15 에서 정한 구조
+  // 신규 사용자의 가입 티켓 + 약관 동의 → 가입 · MOA 토큰 (moa_backend POST /auth/signup, 이슈 #26)
   {
     method: 'POST',
-    path: '/v1/users/me/agreements',
+    path: '/v1/auth/signup',
     respond: (req) => {
-      const denied = requireAuth(req);
-      if (denied) return denied;
       const b = (req.body ?? {}) as Record<string, unknown>;
+      if (b.ticket !== FIXTURE_LOGIN_TICKET) return invalidTicket();
       if (b.serviceTerms !== true || b.privacy !== true || b.voiceCollection !== true) {
-        return error(400, 'REQUIRED_AGREEMENT_MISSING', '필수 항목에 모두 동의해야 합니다.');
+        return error(400, 'REQUIRED_AGREEMENT_MISSING', '필수 약관에 동의해야 합니다.');
       }
-      return { status: 200, body: agreeFixtureTerms(req.scenario) };
+      return { status: 200, body: tokenBody(agreeFixtureTerms(req.scenario)) };
     },
   },
   // A03. Webex 회의로 MOA 회의 찾기 — 명세 표에 없음 (src/shared/api/endpoints/meetings.ts TODO)

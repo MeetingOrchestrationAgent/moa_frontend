@@ -1,15 +1,16 @@
 import { paths } from '@/app/paths';
 import { webexLoginStartUrl, type TokenResponse } from '@/shared/api/endpoints';
-import { FIXTURE_LOGIN_TICKET } from '@/shared/api/fixtures/data';
+import { fixtureCallbackHash } from '@/shared/api/fixtures/userStore';
 import { env } from '@/shared/config/env';
 import { tokenStore } from './tokenStore';
 
 /**
  * U01 Webex 로그인 시작.
- * U02 콜백은 정해진 React 경로(/auth/complete#loginTicket=...)로 돌아오므로, 돌아갈 화면은 클라이언트가 기억한다.
+ * 콜백은 정해진 React 경로(/auth/complete#status=LOGIN|SIGNUP&ticket=...)로 돌아오므로, 돌아갈 화면은 클라이언트가 기억한다.
  * - redirect: 패널 안에서 그대로 이동 (기본)
  * - popup: 패널(iframe) 안에서 Webex 인가 화면이 막힐 때 새 창으로 연다.
- *   새 창의 /auth/complete 가 토큰을 받으면 postMessage 로 패널에 넘기고 닫힌다.
+ *   새 창이 토큰을 받으면(로그인, 또는 새 창에서 약관 동의까지 마친 가입) postMessage 로 패널에 넘기고 닫힌다.
+ *   가입 티켓은 OAuth 를 시작한 창의 세션에 묶여 있어, 약관 동의도 그 새 창에서 한다.
  */
 const RETURN_TO_KEY = 'moa.auth.returnTo';
 export const LOGIN_MESSAGE_TYPE = 'moa:login-complete';
@@ -17,6 +18,29 @@ export const LOGIN_MESSAGE_TYPE = 'moa:login-complete';
 export interface LoginMessage {
   type: typeof LOGIN_MESSAGE_TYPE;
   token: Pick<TokenResponse, 'accessToken' | 'tokenType' | 'expiresIn'>;
+  /** 새 창에서 회원가입까지 마쳤다 → 패널은 가입 완료(E-01b)를 보여 준다 */
+  signedUp?: boolean;
+}
+
+/** 새 창 로그인이면 토큰을 연 창(패널)에 넘기고 창을 닫는다. 넘겼으면 true */
+export function handOffToOpener(
+  token: Pick<TokenResponse, 'accessToken' | 'tokenType' | 'expiresIn'>,
+  signedUp = false,
+): boolean {
+  const opener = window.opener as Window | null;
+  if (!opener || opener.closed) return false;
+  const message: LoginMessage = {
+    type: LOGIN_MESSAGE_TYPE,
+    token: {
+      accessToken: token.accessToken,
+      tokenType: token.tokenType,
+      expiresIn: token.expiresIn,
+    },
+    ...(signedUp ? { signedUp } : {}),
+  };
+  opener.postMessage(message, window.location.origin);
+  window.close();
+  return true;
 }
 
 export function isLoginMessage(v: unknown): v is LoginMessage {
@@ -28,7 +52,7 @@ export function isLoginMessage(v: unknown): v is LoginMessage {
 function loginUrl(): string {
   // dev 가짜 응답 모드: Webex 를 거치지 않고 콜백 결과 화면으로 바로 간다
   if (import.meta.env.DEV && env.useFixtures)
-    return `${paths.authComplete}#loginTicket=${FIXTURE_LOGIN_TICKET}`;
+    return `${paths.authComplete}${fixtureCallbackHash()}`;
   return webexLoginStartUrl();
 }
 
@@ -53,8 +77,13 @@ export function takeReturnTo(): string | null {
 
 export type LoginMode = 'redirect' | 'popup';
 
+export interface LoginResult {
+  /** 새 창에서 회원가입까지 마쳤는가 */
+  signedUp: boolean;
+}
+
 /** redirect 는 페이지를 떠나므로 끝나지 않는다. popup 은 토큰을 받으면 끝난다. */
-export function startWebexLogin(mode: LoginMode, returnTo: string): Promise<void> {
+export function startWebexLogin(mode: LoginMode, returnTo: string): Promise<LoginResult> {
   rememberReturnTo(returnTo);
   const url = loginUrl();
 
@@ -75,7 +104,7 @@ export function startWebexLogin(mode: LoginMode, returnTo: string): Promise<void
       if (event.origin !== window.location.origin || !isLoginMessage(event.data)) return;
       tokenStore.save(event.data.token);
       cleanup();
-      resolve();
+      resolve({ signedUp: event.data.signedUp === true });
     };
     const timer = window.setInterval(() => {
       if (popup.closed) {

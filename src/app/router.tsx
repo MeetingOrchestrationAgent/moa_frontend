@@ -134,7 +134,7 @@ export const router = createBrowserRouter([
       },
     ],
   },
-  // U02 콜백 복귀 (#loginTicket). 웹·임베디드 공용
+  // 로그인 콜백 복귀 (#status=LOGIN|SIGNUP&ticket=...). 웹·임베디드 공용
   {
     path: paths.authComplete,
     hydrateFallbackElement: <EmbeddedHydrateFallback />,

@@ -4,7 +4,7 @@ const enc = encodeURIComponent;
 /** 라우트 경로 상수. 임베디드 화면 코드(E-xx)는 design/embedded/README.md 기준. */
 export const paths = {
   home: '/',
-  /** U02 콜백이 돌아오는 React 경로 (#loginTicket=...) */
+  /** 로그인 콜백이 돌아오는 React 경로 (#status=LOGIN|SIGNUP&ticket=...) */
   authComplete: '/auth/complete',
   embeddedWebex: embeddedRoot,
   /** 개발 모드 전용 PoC 진단 화면 */

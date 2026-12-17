@@ -1,5 +1,5 @@
-export { exchangeLoginTicket, getMe, submitAgreements, webexLoginStartUrl } from './auth';
-export type { AgreementsRequest, TokenResponse } from './auth';
+export { exchangeLoginTicket, getMe, signup, webexLoginStartUrl } from './auth';
+export type { AgreementsRequest, SignupRequest, TokenResponse } from './auth';
 export { controlCollection, findMeetingByWebex, getMeeting, submitConsent } from './meetings';
 export type {
   CollectionAction,

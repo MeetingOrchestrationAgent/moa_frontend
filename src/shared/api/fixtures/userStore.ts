@@ -1,6 +1,6 @@
-import type { User } from '@/shared/model';
-import { fixtureUser } from './data';
-import type { FixtureScenario } from './scenario';
+import { needsSignup, type User } from '@/shared/model';
+import { FIXTURE_LOGIN_TICKET, fixtureUser } from './data';
+import { getFixtureScenario, type FixtureScenario } from './scenario';
 
 /**
  * 가짜 로그인 사용자. new-user 시나리오는 약관 동의 전으로 시작한다.
@@ -38,4 +38,10 @@ export function agreeFixtureTerms(scenario: FixtureScenario): User {
     /* 저장하지 못하면 새로 고침 뒤 다시 동의 화면이 나온다 */
   }
   return { ...readFixtureUser(scenario), termsAgreedAt: at };
+}
+
+/** dev 가짜 로그인 콜백. 약관 동의 전 사용자면 SIGNUP, 아니면 LOGIN 으로 돌아온다 */
+export function fixtureCallbackHash(): string {
+  const status = needsSignup(readFixtureUser(getFixtureScenario())) ? 'SIGNUP' : 'LOGIN';
+  return `#status=${status}&ticket=${FIXTURE_LOGIN_TICKET}`;
 }

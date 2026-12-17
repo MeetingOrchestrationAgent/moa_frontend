@@ -22,6 +22,9 @@ export default defineConfig(({ mode }) => {
       hmr: process.env.DEV_TUNNEL === '1' ? { protocol: 'wss', clientPort: 443 } : undefined,
       proxy: {
         '/api': { target: proxyTarget, changeOrigin: true },
+        // moa_backend 의 U01 은 Spring Security 인가 시작 주소(/oauth2/authorization/webex)로 302 한다.
+        // 같은 출처로 넘겨야 OAuth 세션 쿠키가 콜백·티켓 교환까지 이어진다 (이슈 #26)
+        '/oauth2': { target: proxyTarget, changeOrigin: true },
         '/ws': { target: proxyTarget, changeOrigin: true, ws: true },
       },
     },
