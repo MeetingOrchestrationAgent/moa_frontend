@@ -71,8 +71,8 @@ export interface PageHeaderProps {
   actions?: ReactNode;
   /** 맨 위 줄 오른쪽 (모든 화면 공통: 알림 · 내 프로필) */
   end?: ReactNode;
-  /** 제목 위 작은 회색 글씨 (회의 화면: 프로젝트 이름) */
-  eyebrow?: ReactNode;
+  /** 맨 위 줄 뒤로 가기 옆 위치 표시 (예: PROJECT - 프로젝트 이름) */
+  context?: ReactNode;
   /** 회의 화면 제목 */
   title?: ReactNode;
   /** 제목 아래 줄 (연결 상태, 종료 시각) */
@@ -90,7 +90,7 @@ export function PageHeader({
   back,
   actions,
   end,
-  eyebrow,
+  context,
   title,
   subtitle,
   tabs,
@@ -125,6 +125,7 @@ export function PageHeader({
             <ChevronLeftIcon />
           </Link>
         )}
+        {context && <span className={styles.context}>{context}</span>}
         {(end || (actions && !title)) && (
           <div className={styles.end}>
             {!title && actions}
@@ -134,7 +135,6 @@ export function PageHeader({
       </div>
       {(title || subtitle) && (
         <div className={styles.titleBlock}>
-          {eyebrow && <span className={styles.eyebrow}>{eyebrow}</span>}
           {title && (
             <div className={styles.titleRow}>
               <h1 className={styles.title}>{title}</h1>

@@ -16,8 +16,8 @@ export function removeBlockReason(member: Pick<Member, 'role'>): string | null {
   return member.role === 'OWNER' ? '소유자는 삭제할 수 없습니다' : null;
 }
 
-/** 프로젝트 하위 화면(멤버·설정·회의) 제목 위에 붙는 위치 표시 */
-export const projectEyebrow = (name: string) => `PROJECT - ${name}`;
+/** 프로젝트 하위 화면(멤버·설정·회의) 맨 위 줄 뒤로 가기 옆 위치 표시 */
+export const projectContext = (name: string) => `PROJECT - ${name}`;
 
 export const ROLE_LABEL: Record<ProjectRole, string> = {
   OWNER: '소유자',

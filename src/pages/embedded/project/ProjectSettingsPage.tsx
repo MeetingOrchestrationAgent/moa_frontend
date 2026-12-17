@@ -18,7 +18,7 @@ import {
   PROJECT_NAME_MAX,
   projectNameError,
   errorText,
-  projectEyebrow,
+  projectContext,
 } from './projectRules';
 import { EmbeddedHeader } from '../EmbeddedHeader';
 
@@ -53,15 +53,13 @@ function SettingsView({ project }: { project: Project }) {
       header={
         <EmbeddedHeader
           back={{ to: paths.embedded.project(project.projectId), label: project.name }}
+          context={projectContext(project.name)}
         />
       }
       bodyClassName={styles.settings}
     >
       <div className={styles.intro}>
-        <div className={styles.heading}>
-          <span className={styles.eyebrow}>{projectEyebrow(project.name)}</span>
-          <h1 className={styles.h1}>프로젝트 설정</h1>
-        </div>
+        <h1 className={styles.h1}>프로젝트 설정</h1>
         <p className={styles.lead}>이름 변경은 소유자와 관리자, 삭제는 소유자만 할 수 있습니다.</p>
       </div>
       <RenameForm project={project} />

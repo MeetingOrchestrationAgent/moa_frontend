@@ -15,7 +15,7 @@ import {
   ROLE_LABEL,
   sortMembers,
   errorText,
-  projectEyebrow,
+  projectContext,
 } from './projectRules';
 import { EmbeddedHeader } from '../EmbeddedHeader';
 
@@ -104,15 +104,13 @@ function MembersView({ project }: { project: Project }) {
       header={
         <EmbeddedHeader
           back={{ to: paths.embedded.project(project.projectId), label: project.name }}
+          context={projectContext(project.name)}
         />
       }
       bodyClassName={styles.page}
     >
       <div className={styles.intro}>
-        <div className={styles.heading}>
-          <span className={styles.eyebrow}>{projectEyebrow(project.name)}</span>
-          <h1 className={styles.h1}>멤버</h1>
-        </div>
+        <h1 className={styles.h1}>멤버</h1>
         <p className={styles.lead}>
           멤버는 이 프로젝트의 회의, 전사 기록, 요약을 볼 수 있습니다.
           <br />

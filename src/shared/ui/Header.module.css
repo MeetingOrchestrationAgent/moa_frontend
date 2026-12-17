@@ -91,8 +91,11 @@
 }
 
 /* 제목 · 부제 (회의 화면) */
-.eyebrow {
-  font-size: var(--moa-font-size-xs);
+.context {
+  flex: 1;
+  min-width: 0;
+  margin-left: calc(-1 * var(--moa-space-4));
+  font-size: var(--moa-font-size-sm);
   font-weight: var(--moa-font-weight-medium);
   color: var(--moa-color-text-subtle);
   overflow: hidden;

@@ -5,7 +5,7 @@ import styles from './MeetingHeader.module.css';
 import { formatElapsed, meetingStatusLine } from './meetingStatus';
 import { useNow } from './useNow';
 import { EmbeddedHeader } from '../EmbeddedHeader';
-import { projectEyebrow } from '../project/projectRules';
+import { projectContext } from '../project/projectRules';
 
 export interface MeetingHeaderProps {
   meeting: MeetingDetail;
@@ -32,7 +32,7 @@ export function MeetingHeader({ meeting, projectName, menuItems }: MeetingHeader
     <EmbeddedHeader
       back={{ to: paths.embedded.project(meeting.projectId), label: projectName ?? '프로젝트' }}
       actions={<MoreMenu items={menuItems} />}
-      eyebrow={projectName ? projectEyebrow(projectName) : undefined}
+      context={projectName ? projectContext(projectName) : undefined}
       title={meeting.title}
       subtitle={<StatusLineView meeting={meeting} />}
       tabs={<Tabs label="회의 화면" items={tabs} />}
