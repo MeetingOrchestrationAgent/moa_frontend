@@ -12,13 +12,15 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--moa-space-40);
-  padding: var(--moa-space-24) var(--moa-space-32);
+  /* 화면 높이에 따라 16~40px */
+  gap: clamp(var(--moa-space-16), 5vh, var(--moa-space-40));
+  padding: clamp(var(--moa-space-12), 3vh, var(--moa-space-24)) var(--moa-space-32);
 }
 
 /* orb: 흐린 빛 + 테두리 원 + 도는 색 덩어리 */
 .orbWrap {
   position: relative;
+  flex: none;
   width: 208px;
   height: 208px;
   display: flex;
@@ -196,4 +198,41 @@
 }
 .footerLink:hover {
   color: var(--moa-color-white);
+}
+
+/* 낮은 패널: orb 를 비율 그대로 줄이고(zoom 은 차지하는 자리도 같이 줄인다) 제목·하단 여백을 줄여 스크롤 없이 한 화면에 둔다 */
+@media (max-height: 680px) {
+  .orbWrap {
+    zoom: 0.75;
+  }
+}
+
+@media (max-height: 560px) {
+  .orbWrap {
+    zoom: 0.55;
+  }
+  .title {
+    font-size: calc(var(--moa-font-size-display) * 0.78);
+  }
+  .footer {
+    padding-bottom: var(--moa-space-12);
+  }
+}
+
+@media (max-height: 440px) {
+  .orbWrap {
+    display: none;
+  }
+}
+
+/* 좁은 패널: 좌우 여백을 줄인다 */
+@media (max-width: 360px) {
+  .main {
+    padding-left: var(--moa-space-20);
+    padding-right: var(--moa-space-20);
+  }
+  .footer {
+    padding-left: var(--moa-space-20);
+    padding-right: var(--moa-space-20);
+  }
 }
