@@ -17,6 +17,7 @@ export const projectKeys = {
   detail: (projectId: string) => ['projects', projectId] as const,
   members: (projectId: string) => ['projects', projectId, 'members'] as const,
   meetings: (projectId: string) => ['projects', projectId, 'meetings'] as const,
+  joinRequests: (projectId: string) => ['projects', projectId, 'join-requests'] as const,
 };
 
 /** A02 */

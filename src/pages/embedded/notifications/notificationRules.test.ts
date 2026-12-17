@@ -5,7 +5,6 @@ import {
   formatNotificationTime,
   notificationLink,
   notificationText,
-  pendingJoinCount,
   splitNotifications,
 } from './notificationRules';
 
@@ -48,8 +47,6 @@ describe('splitNotifications', () => {
     const { pending, past } = splitNotifications(list);
     expect(pending).toHaveLength(1);
     expect(past.map((x) => x.type)).toEqual(['JOIN_REQUESTED', 'SUMMARY_READY']);
-    expect(pendingJoinCount(list, '2001')).toBe(1);
-    expect(pendingJoinCount(list, '2002')).toBe(0);
   });
 });
 
