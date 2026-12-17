@@ -60,7 +60,10 @@ export function HeaderUser({
 }
 
 export interface PageHeaderProps {
-  /** 뒤로가기. to 면 링크, onClick 이면 버튼(화면 안에서 닫기). 없으면 MOA 로고를 둔다 (목록 화면) */
+  /**
+   * 뒤로가기. to 면 링크, onClick 이면 버튼(화면 안에서 닫기). 없으면 MOA 로고를 둔다 (목록 화면).
+   * 화살표만 보이고, label 은 돌아갈 곳의 이름으로 접근성 이름·툴팁에 쓴다.
+   */
   back?: { label: string } & (
     { to: To; onClick?: undefined } | { onClick: () => void; to?: undefined }
   );
@@ -68,6 +71,8 @@ export interface PageHeaderProps {
   actions?: ReactNode;
   /** 맨 위 줄 오른쪽 (모든 화면 공통: 알림 · 내 프로필) */
   end?: ReactNode;
+  /** 제목 위 작은 회색 글씨 (회의 화면: 프로젝트 이름) */
+  eyebrow?: ReactNode;
   /** 회의 화면 제목 */
   title?: ReactNode;
   /** 제목 아래 줄 (연결 상태, 종료 시각) */
@@ -81,7 +86,15 @@ export interface PageHeaderProps {
  * 맨 위 줄: 왼쪽은 현재 위치(뒤로 가기, 없으면 MOA 로고), 오른쪽은 공통 동작(end: 알림 · 내 프로필).
  * 그 아래 제목 줄에 이 화면의 동작(actions). 제목·부제·탭은 회의 화면에서만 쓴다.
  */
-export function PageHeader({ back, actions, end, title, subtitle, tabs }: PageHeaderProps) {
+export function PageHeader({
+  back,
+  actions,
+  end,
+  eyebrow,
+  title,
+  subtitle,
+  tabs,
+}: PageHeaderProps) {
   return (
     <header className={styles.header}>
       <div className={styles.bar}>
@@ -96,15 +109,20 @@ export function PageHeader({ back, actions, end, title, subtitle, tabs }: PageHe
             type="button"
             onClick={back.onClick}
             className={`${styles.back} ${styles.backButton}`}
+            aria-label={backLabel(back.label)}
+            title={back.label}
           >
             <ChevronLeftIcon />
-            <span className={styles.backLabel}>{back.label}</span>
           </button>
         )}
         {back?.to !== undefined && (
-          <Link to={back.to} className={styles.back}>
+          <Link
+            to={back.to}
+            className={styles.back}
+            aria-label={backLabel(back.label)}
+            title={back.label}
+          >
             <ChevronLeftIcon />
-            <span className={styles.backLabel}>{back.label}</span>
           </Link>
         )}
         {(end || (actions && !title)) && (
@@ -116,6 +134,7 @@ export function PageHeader({ back, actions, end, title, subtitle, tabs }: PageHe
       </div>
       {(title || subtitle) && (
         <div className={styles.titleBlock}>
+          {eyebrow && <span className={styles.eyebrow}>{eyebrow}</span>}
           {title && (
             <div className={styles.titleRow}>
               <h1 className={styles.title}>{title}</h1>
@@ -128,6 +147,10 @@ export function PageHeader({ back, actions, end, title, subtitle, tabs }: PageHe
       {tabs}
     </header>
   );
+}
+
+function backLabel(label: string) {
+  return `뒤로 가기: ${label}`;
 }
 
 export interface TabItem {

@@ -49,7 +49,10 @@ function ProjectDetail({ project }: { project: Project }) {
     >
       <div className={styles.block}>
         <div className={styles.titleRow}>
-          <h1 className={styles.h1}>{project.name}</h1>
+          <div className={styles.heading}>
+            <span className={cx(styles.eyebrow, styles.eyebrowLabel)}>PROJECT</span>
+            <h1 className={styles.h1}>{project.name}</h1>
+          </div>
           <IconButton to={paths.embedded.projectSettings(project.projectId)} label="프로젝트 설정">
             <SettingsIcon />
           </IconButton>

@@ -30,6 +30,27 @@
   gap: var(--moa-space-4);
 }
 
+/* 제목 위 작은 회색 글씨: 상세는 PROJECT, 하위 화면은 프로젝트 이름 */
+.heading {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--moa-space-2);
+}
+
+.eyebrow {
+  font-size: var(--moa-font-size-xs);
+  font-weight: var(--moa-font-weight-medium);
+  color: var(--moa-color-text-subtle);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.eyebrowLabel {
+  letter-spacing: 0.08em;
+}
+
 .h1 {
   margin: 0;
   font-size: var(--moa-font-size-2xl);

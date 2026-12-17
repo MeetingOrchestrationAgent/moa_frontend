@@ -108,7 +108,10 @@ function MembersView({ project }: { project: Project }) {
       bodyClassName={styles.page}
     >
       <div className={styles.intro}>
-        <h1 className={styles.h1}>멤버</h1>
+        <div className={styles.heading}>
+          <span className={styles.eyebrow}>{project.name}</span>
+          <h1 className={styles.h1}>멤버</h1>
+        </div>
         <p className={styles.lead}>
           멤버는 이 프로젝트의 회의, 전사 기록, 요약을 볼 수 있습니다.
           <br />
