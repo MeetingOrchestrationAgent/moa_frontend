@@ -38,3 +38,21 @@
 .center {
   text-align: center;
 }
+
+/* 낮은 패널(창 높이를 줄인 경우): 고정 영역 여백을 줄여 본문 높이를 확보한다 */
+@media (max-height: 600px) {
+  .body:not(.flush) {
+    padding-top: var(--moa-space-12);
+    padding-bottom: var(--moa-space-12);
+  }
+  .bottomBar {
+    padding-top: var(--moa-space-10);
+    padding-bottom: var(--moa-space-12);
+  }
+}
+
+@media (max-height: 480px) {
+  .bottomBar .hint {
+    display: none;
+  }
+}

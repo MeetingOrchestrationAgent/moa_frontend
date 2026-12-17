@@ -89,3 +89,18 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* 낮은 패널: 입력부 여백을 줄이고, 아주 낮으면 안내 문구를 숨겨 대화 영역을 남긴다 */
+@media (max-height: 600px) {
+  .footer {
+    padding-top: var(--moa-space-10);
+    padding-bottom: var(--moa-space-12);
+    gap: var(--moa-space-8);
+  }
+}
+
+@media (max-height: 520px) {
+  .hint {
+    display: none;
+  }
+}

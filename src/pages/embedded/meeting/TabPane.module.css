@@ -55,3 +55,10 @@
 .jump:hover {
   background: var(--moa-color-hover);
 }
+
+@media (max-height: 600px) {
+  .list {
+    padding-top: var(--moa-space-12);
+    padding-bottom: var(--moa-space-12);
+  }
+}

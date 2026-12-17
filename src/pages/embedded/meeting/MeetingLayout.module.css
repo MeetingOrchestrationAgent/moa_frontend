@@ -10,3 +10,9 @@
   gap: var(--moa-space-8);
   padding: var(--moa-space-12) var(--moa-page-padding-x) 0;
 }
+
+@media (max-height: 600px) {
+  .notices {
+    padding-top: var(--moa-space-8);
+  }
+}

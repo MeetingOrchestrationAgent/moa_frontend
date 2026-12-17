@@ -96,3 +96,30 @@
   flex-direction: column;
   gap: var(--moa-space-8);
 }
+
+/* 낮은 패널: 위아래 여백과 간격을 줄여 버튼까지 한 화면에 둔다 */
+@media (max-height: 600px) {
+  .page {
+    padding-top: var(--moa-space-16);
+    padding-bottom: var(--moa-space-16);
+  }
+  .main {
+    gap: var(--moa-space-12);
+    padding: var(--moa-space-12) 0;
+  }
+}
+
+@media (max-height: 480px) {
+  .brand,
+  .check {
+    display: none;
+  }
+}
+
+/* 좁은 패널: 좌우 여백을 줄인다 */
+@media (max-width: 360px) {
+  .page {
+    padding-left: var(--moa-space-20);
+    padding-right: var(--moa-space-20);
+  }
+}

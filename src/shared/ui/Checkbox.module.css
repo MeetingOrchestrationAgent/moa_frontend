@@ -1,5 +1,7 @@
 /* E-01a 약관 동의 체크박스: 18px, 선택하면 흰 바탕 + 검은 체크 */
 .label {
+  /* 숨긴 input(absolute)이 스크롤 영역 안에 머물게 한다. 없으면 문서 전체가 밀려 스크롤된다 */
+  position: relative;
   display: flex;
   align-items: flex-start;
   gap: var(--moa-space-12);
