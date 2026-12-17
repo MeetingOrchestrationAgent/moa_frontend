@@ -10,7 +10,6 @@
 
 .detail {
   gap: var(--moa-space-20);
-  padding-top: var(--moa-space-4);
 }
 
 .settings {
