@@ -4,6 +4,8 @@ import { Avatar } from './Avatar';
 import { IconButton } from './Button';
 import styles from './Header.module.css';
 import { BellIcon, ChevronLeftIcon } from './icons';
+import { MoreMenu } from './Menu';
+import menuStyles from './Menu.module.css';
 import { MoaMark } from './MoaMark';
 
 export interface AppHeaderProps {
@@ -13,10 +15,12 @@ export interface AppHeaderProps {
   notificationsTo?: To;
   /** 읽지 않은 알림 수 */
   unreadCount?: number;
+  /** 있으면 아바타를 눌러 계정 메뉴(이름·이메일, 로그아웃)를 연다 */
+  account?: { email?: string | null; onLogout: () => void };
 }
 
 /** 로고 헤더 (E-02 프로젝트 목록, E-06 참여 요청) */
-export function AppHeader({ userName, notificationsTo, unreadCount = 0 }: AppHeaderProps) {
+export function AppHeader({ userName, notificationsTo, unreadCount = 0, account }: AppHeaderProps) {
   return (
     <header className={`${styles.header} ${styles.app}`}>
       <MoaMark variant="md" />
@@ -32,7 +36,22 @@ export function AppHeader({ userName, notificationsTo, unreadCount = 0 }: AppHea
             {unreadCount > 0 && <span className={styles.unread} />}
           </IconButton>
         )}
-        {userName !== undefined && <Avatar name={userName} size={26} />}
+        {userName !== undefined &&
+          (account ? (
+            <MoreMenu
+              label="계정 메뉴"
+              icon={<Avatar name={userName} size={26} decorative />}
+              heading={
+                <>
+                  <span className={menuStyles.headingTitle}>{userName ?? '사용자'}</span>
+                  {account.email && <span className={menuStyles.headingSub}>{account.email}</span>}
+                </>
+              }
+              items={[{ label: '로그아웃', onSelect: account.onLogout }]}
+            />
+          ) : (
+            <Avatar name={userName} size={26} />
+          ))}
       </div>
     </header>
   );
