@@ -15,6 +15,7 @@ import {
   ROLE_LABEL,
   sortMembers,
   errorText,
+  projectEyebrow,
 } from './projectRules';
 import { EmbeddedHeader } from '../EmbeddedHeader';
 
@@ -109,7 +110,7 @@ function MembersView({ project }: { project: Project }) {
     >
       <div className={styles.intro}>
         <div className={styles.heading}>
-          <span className={styles.eyebrow}>{project.name}</span>
+          <span className={styles.eyebrow}>{projectEyebrow(project.name)}</span>
           <h1 className={styles.h1}>멤버</h1>
         </div>
         <p className={styles.lead}>

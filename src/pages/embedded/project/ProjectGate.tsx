@@ -12,8 +12,8 @@ export function ProjectGate({
   back,
   children,
 }: {
-  /** 상태 화면의 뒤로가기 */
-  back: (projectId: string) => { to: string; label: string };
+  /** 상태 화면의 뒤로가기. 없으면 로고만 보인다 */
+  back?: (projectId: string) => { to: string; label: string };
   children: (project: Project) => ReactNode;
 }) {
   const { projectId = '' } = useParams();
@@ -23,7 +23,7 @@ export function ProjectGate({
 
   const status = project.isError && isApiError(project.error) ? project.error.status : 0;
   return (
-    <Screen header={<EmbeddedHeader back={back(projectId)} />}>
+    <Screen header={<EmbeddedHeader back={back?.(projectId)} />}>
       {project.isPending ? (
         <StateView kind="loading" description="프로젝트를 불러오는 중입니다" />
       ) : status === 403 ? (

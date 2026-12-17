@@ -34,25 +34,15 @@ import { EmbeddedHeader } from '../EmbeddedHeader';
 
 /** E-02b 프로젝트 상세 (B-15) */
 export function ProjectDetailPage() {
-  return (
-    <ProjectGate back={() => ({ to: paths.embedded.projects, label: '프로젝트' })}>
-      {(project) => <ProjectDetail project={project} />}
-    </ProjectGate>
-  );
+  return <ProjectGate>{(project) => <ProjectDetail project={project} />}</ProjectGate>;
 }
 
 function ProjectDetail({ project }: { project: Project }) {
   return (
-    <Screen
-      header={<EmbeddedHeader back={{ to: paths.embedded.projects, label: '프로젝트' }} />}
-      bodyClassName={cx(styles.page, styles.detail)}
-    >
+    <Screen header={<EmbeddedHeader />} bodyClassName={cx(styles.page, styles.detail)}>
       <div className={styles.block}>
         <div className={styles.titleRow}>
-          <div className={styles.heading}>
-            <span className={cx(styles.eyebrow, styles.eyebrowLabel)}>PROJECT</span>
-            <h1 className={styles.h1}>{project.name}</h1>
-          </div>
+          <h1 className={styles.h1}>{project.name}</h1>
           <IconButton to={paths.embedded.projectSettings(project.projectId)} label="프로젝트 설정">
             <SettingsIcon />
           </IconButton>

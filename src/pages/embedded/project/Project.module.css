@@ -47,10 +47,6 @@
   white-space: nowrap;
 }
 
-.eyebrowLabel {
-  letter-spacing: 0.08em;
-}
-
 .h1 {
   margin: 0;
   font-size: var(--moa-font-size-2xl);
