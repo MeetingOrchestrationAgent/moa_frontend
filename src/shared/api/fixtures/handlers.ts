@@ -25,6 +25,7 @@ import {
   fixtureNotifications,
   isMemberNow,
   markAllRead,
+  pendingProjectJoinRequests,
   readJoinTarget,
   resolveJoinRequest,
   sendJoinRequest,
@@ -230,6 +231,22 @@ export const fixtureHandlers: FixtureHandler[] = [
       if (!project) return error(404, 'PROJECT_NOT_FOUND', '프로젝트를 찾을 수 없습니다.');
       const members = projectState(req.scenario).members.get(project.projectId) ?? [];
       return { status: 200, body: page(members, req) };
+    },
+  },
+  // 프로젝트 처리 대기 참여 요청 — 명세에 없어 이슈 #34 에서 제안한 구조
+  {
+    method: 'GET',
+    path: '/v1/projects/:projectId/join-requests',
+    respond: (req) => {
+      const denied = requireAuth(req);
+      if (denied) return denied;
+      const project = findProject(req.scenario, req.params.projectId!);
+      if (!project) return error(404, 'PROJECT_NOT_FOUND', '프로젝트를 찾을 수 없습니다.');
+      const list = pendingProjectJoinRequests(req.scenario, project.projectId);
+      if (list === 'forbidden') {
+        return error(403, 'FORBIDDEN', '프로젝트 소유자와 관리자만 참여 요청을 볼 수 있습니다.');
+      }
+      return { status: 200, body: list };
     },
   },
   // P10. 멤버 삭제 (OWNER, 소유자 삭제 불가)

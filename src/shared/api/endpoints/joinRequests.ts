@@ -24,6 +24,17 @@ export function cancelJoinRequest(joinRequestId: string) {
   return api.delete<void>(`/v1/join-requests/${enc(joinRequestId)}`);
 }
 
+/**
+ * 한 프로젝트의 처리 대기 참여 요청 (소유자·관리자, 그 외 403). 멤버 화면에서 수락·거절한다 (이슈 #34).
+ * TODO(명세): 이슈 #34 에서 추가 제안한 API 다.
+ */
+export function listProjectJoinRequests(projectId: string, signal?: AbortSignal) {
+  return api.get<JoinRequest[]>(`/v1/projects/${enc(projectId)}/join-requests`, {
+    query: { status: 'PENDING' },
+    signal,
+  });
+}
+
 /** 소유자가 수락. 요청자를 MEMBER 로 추가한다. 이미 처리됐으면 409 JOIN_REQUEST_ALREADY_RESOLVED */
 export function acceptJoinRequest(joinRequestId: string) {
   return api.post<JoinRequest>(`/v1/join-requests/${enc(joinRequestId)}/accept`);

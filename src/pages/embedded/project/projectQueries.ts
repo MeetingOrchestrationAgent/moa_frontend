@@ -5,6 +5,7 @@ import {
   deleteProject,
   findMeetingByWebex,
   listMembers,
+  listProjectJoinRequests,
   listProjectMeetings,
   listProjects,
   registerMeeting,
@@ -35,6 +36,15 @@ export function useMembers(projectId: string) {
     queryKey: projectKeys.members(projectId),
     queryFn: ({ signal }) =>
       loadAllPages((cursor) => listMembers(projectId, { cursor, size: 100 }, signal)),
+  });
+}
+
+/** 프로젝트 처리 대기 참여 요청 (이슈 #34). 소유자·관리자일 때만 부른다 */
+export function useProjectJoinRequests(projectId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: projectKeys.joinRequests(projectId),
+    queryFn: ({ signal }) => listProjectJoinRequests(projectId, signal),
+    enabled,
   });
 }
 

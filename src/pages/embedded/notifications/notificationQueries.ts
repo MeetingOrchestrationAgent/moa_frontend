@@ -62,6 +62,7 @@ export function useResolveJoinRequest() {
     onSettled: (_, __, { request }) => {
       void qc.invalidateQueries({ queryKey: notificationKeys.list });
       void qc.invalidateQueries({ queryKey: projectKeys.members(request.projectId) });
+      void qc.invalidateQueries({ queryKey: projectKeys.joinRequests(request.projectId) });
     },
   });
 }
