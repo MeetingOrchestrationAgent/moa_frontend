@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link, NavLink, type To } from 'react-router';
 import { Avatar } from './Avatar';
+import { cx } from './cx';
 import { IconButton } from './Button';
 import styles from './Header.module.css';
 import { BellIcon, ChevronLeftIcon } from './icons';
@@ -71,8 +72,8 @@ export interface PageHeaderProps {
   actions?: ReactNode;
   /** 맨 위 줄 오른쪽 (모든 화면 공통: 알림 · 내 프로필) */
   end?: ReactNode;
-  /** 맨 위 줄 뒤로 가기 옆 위치 표시 (예: PROJECT - 프로젝트 이름) */
-  context?: ReactNode;
+  /** 맨 위 줄 뒤로 가기 옆 위치 표시 (예: PROJECT - 프로젝트 이름). 화살표와 한 버튼으로 묶인다 */
+  context?: string;
   /** 회의 화면 제목 */
   title?: ReactNode;
   /** 제목 아래 줄 (연결 상태, 종료 시각) */
@@ -95,6 +96,14 @@ export function PageHeader({
   subtitle,
   tabs,
 }: PageHeaderProps) {
+  const backClass = cx(styles.back, context && styles.backWithText);
+  const backName = backLabel(context ?? back?.label ?? '');
+  const backInner = (
+    <>
+      <ChevronLeftIcon />
+      {context && <span className={styles.context}>{context}</span>}
+    </>
+  );
   return (
     <header className={styles.header}>
       <div className={styles.bar}>
@@ -108,24 +117,19 @@ export function PageHeader({
           <button
             type="button"
             onClick={back.onClick}
-            className={`${styles.back} ${styles.backButton}`}
-            aria-label={backLabel(back.label)}
+            className={cx(backClass, styles.backButton)}
+            aria-label={backName}
             title={back.label}
           >
-            <ChevronLeftIcon />
+            {backInner}
           </button>
         )}
         {back?.to !== undefined && (
-          <Link
-            to={back.to}
-            className={styles.back}
-            aria-label={backLabel(back.label)}
-            title={back.label}
-          >
-            <ChevronLeftIcon />
+          <Link to={back.to} className={backClass} aria-label={backName} title={back.label}>
+            {backInner}
           </Link>
         )}
-        {context && <span className={styles.context}>{context}</span>}
+        {context && !back && <span className={styles.context}>{context}</span>}
         {(end || (actions && !title)) && (
           <div className={styles.end}>
             {!title && actions}
