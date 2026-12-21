@@ -1,4 +1,5 @@
 import { env } from '@/shared/config/env';
+import { compileLivePaths, isLivePath } from '../livePaths';
 import { fixtureHandlers, type FixtureHandler } from './handlers';
 import { getFixtureScenario } from './scenario';
 
@@ -32,13 +33,21 @@ function parseBody(body: BodyInit | null | undefined): unknown {
  */
 export function createFixtureFetch(
   handlers: FixtureHandler[] = fixtureHandlers,
-  options: { latencyMs?: number; passthrough?: typeof fetch; baseUrl?: string } = {},
+  options: {
+    latencyMs?: number;
+    passthrough?: typeof fetch;
+    baseUrl?: string;
+    /** 핸들러가 있어도 실제 네트워크로 보낼 경로 (env.apiLivePaths) */
+    livePaths?: string;
+  } = {},
 ): typeof fetch {
   const {
     latencyMs = 400,
     passthrough = (...args) => fetch(...args),
     baseUrl = env.apiBaseUrl,
+    livePaths = env.apiLivePaths,
   } = options;
+  const live = compileLivePaths(livePaths);
   const basePath = new URL(baseUrl, 'http://fixture.local').pathname.replace(/\/+$/, '');
 
   return async (input, init) => {
@@ -48,6 +57,8 @@ export function createFixtureFetch(
     const path = url.pathname.startsWith(basePath)
       ? url.pathname.slice(basePath.length)
       : url.pathname;
+
+    if (isLivePath(path, live)) return passthrough(input, init);
 
     for (const h of handlers) {
       if (h.method !== method) continue;

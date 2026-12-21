@@ -20,7 +20,15 @@ export {
 } from './projects';
 export { joinAgent, listParticipants, issueEventsTicket } from './meetings';
 export type { AgentJoinResponse, EventsTicket } from './meetings';
-export { askQuestion, cancelInteraction, getInteraction, listInteractions } from './interactions';
+export {
+  askQuestion,
+  cancelInteraction,
+  getInteraction,
+  listInteractions,
+  toInteraction,
+  toInteractionDetail,
+  toInteractionStatus,
+} from './interactions';
 export type { AskRequest, AskResponse } from './interactions';
 export { listTranscripts } from './transcripts';
 export type { TranscriptPage } from './transcripts';

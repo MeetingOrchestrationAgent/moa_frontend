@@ -8,6 +8,7 @@ import { AgentPanel } from './AgentPanel';
 import { CollectionPanel } from './CollectionPanel';
 import { ConnectionBanner } from './ConnectionBanner';
 import { useMeetingLive } from './live/useMeetingLive';
+import { useMeetingChatStream } from './live/useMeetingChatStream';
 import { isMeetingLive, type MeetingOutletContext } from './meetingContext';
 import { ConsentScreen } from './ConsentScreen';
 import { MeetingHeader } from './MeetingHeader';
@@ -82,6 +83,7 @@ function MeetingView({
   const [confirmRevoke, setConfirmRevoke] = useState(false);
   const consent = useConsentMutation(meeting.meetingId);
   const connection = useMeetingLive(meeting);
+  useMeetingChatStream(meeting);
   const live = isMeetingLive(meeting);
 
   if (live && (meeting.myConsent === 'PENDING' || reconsent)) {
