@@ -149,7 +149,7 @@ function accept(scenario: FixtureScenario, request: JoinRequest) {
       members.push({
         projectId: request.projectId,
         userId: request.requester.userId,
-        nickname: request.requester.name ?? null,
+        name: request.requester.name ?? null,
         role: 'MEMBER',
       });
     }

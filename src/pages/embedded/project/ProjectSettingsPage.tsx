@@ -65,7 +65,7 @@ function SettingsView({ project }: { project: Project }) {
       <RenameForm project={project} />
       <dl className={styles.facts}>
         <dt>소유자</dt>
-        <dd>{owner ? <PersonChip name={owner.nickname ?? '소유자'} /> : '–'}</dd>
+        <dd>{owner ? <PersonChip name={owner.name ?? '소유자'} /> : '–'}</dd>
         <dt>생성일</dt>
         <dd>{formatDate(project.createdAt)}</dd>
         <dt>기록</dt>

@@ -10,7 +10,7 @@ import type { FixtureScenario } from './scenario';
 /** 로그인 사용자 김지훈 */
 export const ME = '1001';
 
-const PEOPLE: [userId: string, nickname: string][] = [
+const PEOPLE: [userId: string, name: string][] = [
   [ME, '김지훈'],
   ['1005', '이서연'],
   ['1002', '박민준'],
@@ -37,10 +37,10 @@ function myRoleIn(scenario: FixtureScenario): ProjectRole {
 }
 
 function membersOf(projectId: string, myRole: ProjectRole): Member[] {
-  return PEOPLE.map(([userId, nickname]) => ({
+  return PEOPLE.map(([userId, name]) => ({
     projectId,
     userId,
-    nickname,
+    name,
     role:
       userId === ME
         ? myRole
@@ -211,7 +211,7 @@ export function addProject(scenario: FixtureScenario, name: string): Project {
   };
   s.projects.unshift(project);
   s.members.set(project.projectId, [
-    { projectId: project.projectId, userId: ME, nickname: '김지훈', role: 'OWNER' },
+    { projectId: project.projectId, userId: ME, name: '김지훈', role: 'OWNER' },
   ]);
   s.meetings.set(project.projectId, []);
   return project;

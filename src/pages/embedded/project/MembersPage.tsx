@@ -57,7 +57,7 @@ function MembersView({ project }: { project: Project }) {
     content = (
       <ul className={styles.rows}>
         {list.map((m) => {
-          const name = m.nickname ?? '멤버';
+          const name = m.name ?? '멤버';
           const blocked = removeBlockReason(m);
           return (
             <li key={m.userId} className={styles.memberRow}>
@@ -92,7 +92,7 @@ function MembersView({ project }: { project: Project }) {
     );
   }
 
-  const targetName = target?.nickname ?? '이 멤버';
+  const targetName = target?.name ?? '이 멤버';
 
   return (
     <Screen

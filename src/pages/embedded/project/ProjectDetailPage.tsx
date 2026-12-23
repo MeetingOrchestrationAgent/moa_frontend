@@ -124,7 +124,7 @@ function ConnectMeeting({ project }: { project: Project }) {
 /** 멤버 수 · 아바타 묶음 → 멤버 화면 (E-02c). 초대는 명세에 이메일 초대가 없어 뺐다 (이슈 #19) */
 function Members({ projectId }: { projectId: string }) {
   const members = useMembers(projectId);
-  const names = sortMembers(members.data ?? []).map((m) => m.nickname ?? '멤버');
+  const names = sortMembers(members.data ?? []).map((m) => m.name ?? '멤버');
 
   return (
     <>
