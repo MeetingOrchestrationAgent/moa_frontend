@@ -66,7 +66,6 @@ describe('resolveEntry', () => {
       meeting: fixtureMeeting,
     });
     expect(d.findMeeting).toHaveBeenCalledWith('i-1', undefined);
-    expect(d.joinMeeting).toHaveBeenCalledWith(fixtureMeeting.meetingId, undefined);
   });
 
   it('미등록(null), 403, 500 을 구분한다', async () => {

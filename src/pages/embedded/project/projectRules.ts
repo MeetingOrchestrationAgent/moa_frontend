@@ -72,6 +72,26 @@ export function projectNameError(name: string): string | null {
   return null;
 }
 
+/** 회의 이름 최대 길이. 백엔드 A01 의 title 제한(100자)과 같다 */
+export const MEETING_TITLE_MAX = 100;
+
+/** 회의 이름 검사. 쓸 수 있으면 null */
+export function meetingTitleError(title: string): string | null {
+  const t = title.trim();
+  if (!t) return '회의 이름을 입력해 주세요.';
+  if (t.length > MEETING_TITLE_MAX) return `회의 이름은 ${MEETING_TITLE_MAX}자까지 쓸 수 있습니다.`;
+  return null;
+}
+
+/**
+ * 새 회의의 기본 이름 "{프로젝트 이름}의 {n}번째 회의". n 은 지금 보이는 프로젝트 회의 수 + 1.
+ * A10 은 내가 참가한 회의만 돌려주므로, 다른 사람만 참가한 회의가 있으면 실제보다 작을 수 있다.
+ */
+export function defaultMeetingTitle(projectName: string, meetingCount: number): string {
+  const title = `${projectName.trim()}의 ${meetingCount + 1}번째 회의`;
+  return title.length > MEETING_TITLE_MAX ? title.slice(0, MEETING_TITLE_MAX) : title;
+}
+
 const pad = (n: number) => String(n).padStart(2, '0');
 
 /** 2026.10.27 (브라우저 시간대) */

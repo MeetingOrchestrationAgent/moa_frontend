@@ -1,7 +1,7 @@
 import { Link } from 'react-router';
 import { paths } from '@/app/paths';
 import type { Evidence, Interaction, Participant, TranscriptSegment } from '@/shared/model';
-import { cx, Dots, MoaMark } from '@/shared/ui';
+import { cx, Dots, Markdown, MoaMark } from '@/shared/ui';
 import { participantName, useInteractionDetail, useTranscripts } from '../live/liveQueries';
 import { formatTime } from '../meetingStatus';
 import { ANSWER_STATUS_LABEL, EVIDENCE_LABEL, isAnswerInProgress, urlHost } from './chatRules';
@@ -83,9 +83,12 @@ function Answer({ meetingId, meetingTitle, interaction: i, participants }: Answe
         MOA{meta && ` · ${meta}`}
         {progress && <Dots />}
       </span>
+      {progress && i.answerText && (
+        <Markdown className={styles.answerText}>{i.answerText}</Markdown>
+      )}
       {i.status === 'COMPLETED' && i.answerText && (
         <>
-          <p className={styles.answerText}>{i.answerText}</p>
+          <Markdown className={styles.answerText}>{i.answerText}</Markdown>
           <EvidenceList
             meetingId={meetingId}
             meetingTitle={meetingTitle}
@@ -96,7 +99,7 @@ function Answer({ meetingId, meetingTitle, interaction: i, participants }: Answe
       )}
       {i.status === 'CANCELED' && (
         <>
-          {i.answerText && <p className={styles.answerText}>{i.answerText}</p>}
+          {i.answerText && <Markdown className={styles.answerText}>{i.answerText}</Markdown>}
           <p className={styles.note}>답변을 중단했습니다.</p>
         </>
       )}

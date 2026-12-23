@@ -1,5 +1,7 @@
 import type { Meeting, Member, MeetingStatus, Project } from '@/shared/model';
+import { isApiError } from '../ApiError';
 import { api } from '../client';
+import { withMeetingStatus } from './meetingAdapters';
 import type { CursorPage, CursorParams } from '../types';
 
 const enc = encodeURIComponent;
@@ -46,25 +48,36 @@ export function removeMember(projectId: string, userId: string) {
   return api.delete<void>(`${base(projectId)}/members/${enc(userId)}`);
 }
 
-/** A10. 내 참가 기록이 있는 프로젝트 회의 */
-export function listProjectMeetings(
+/**
+ * A10. 내 참가 기록이 있는 프로젝트 회의.
+ * TODO: meetingStatus 거르기는 아직 쓰는 곳이 없다. moa_backend 는 IN_PROGRESS·COMPLETED 를 받으므로 쓸 때 값을 바꿔 보낸다.
+ */
+export async function listProjectMeetings(
   projectId: string,
   params: CursorParams & { meetingStatus?: MeetingStatus } = {},
   signal?: AbortSignal,
-) {
-  return api.get<CursorPage<Meeting>>(`${base(projectId)}/meetings`, {
+): Promise<CursorPage<Meeting>> {
+  const page = await api.get<CursorPage<Meeting>>(`${base(projectId)}/meetings`, {
     query: { cursor: params.cursor, size: params.size, meetingStatus: params.meetingStatus },
     signal,
   });
+  return { ...page, items: page.items.map(withMeetingStatus) };
 }
 
 /**
- * A01. 지금 열린 Webex 회의를 프로젝트에 등록하고 호스트 참가 기록을 만든다.
- * 프로젝트 멤버 + 해당 Webex 호스트만. 이미 등록됐으면 409 MEETING_EXISTS.
+ * A01. 지금 열린 Webex 회의를 프로젝트에 등록하고 등록자를 HOST 참가자로 기록한다. 프로젝트 활성 멤버만.
+ * 이미 등록된 회의면 409 MEETING_EXISTS 이고, 같은 프로젝트일 때만 본문에 기존 meetingId 가 온다.
  */
-export function registerMeeting(
+export async function registerMeeting(
   projectId: string,
-  body: { webexMeetingId: string; webexJoinUrl?: string | null; title: string },
+  body: { webexMeetingId: string; title: string; webexJoinUrl?: string },
 ) {
-  return api.post<Meeting>(`${base(projectId)}/meetings`, body);
+  return withMeetingStatus(await api.post<Meeting>(`${base(projectId)}/meetings`, body));
+}
+
+/** A01 의 409 MEETING_EXISTS 가 알려 준 기존 회의 ID. 다른 프로젝트 회의라 ID 가 없거나 다른 오류면 null */
+export function existingMeetingId(e: unknown): string | null {
+  if (!isApiError(e) || e.status !== 409 || e.code !== 'MEETING_EXISTS') return null;
+  const id = e.details.meetingId;
+  return typeof id === 'string' && id ? id : null;
 }

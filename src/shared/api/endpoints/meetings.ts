@@ -9,25 +9,40 @@ import type {
 import type { CursorPage, CursorParams } from '../types';
 import { isApiError } from '../ApiError';
 import { api } from '../client';
+import { withMeetingStatus } from './meetingAdapters';
 
 const enc = encodeURIComponent;
 
-/** A03. 미등록 회의 또는 프로젝트 접근 권한이 없는 경우 null. */
+/**
+ * A03. GET /api/v1/meetings/by-webex — Webex 회의 ID 로 등록된 MOA 회의를 찾는다. 없으면 null.
+ * moa_backend 는 미등록과 프로젝트 멤버가 아닌 경우를 모두 404 로 준다 (다른 프로젝트 회의를 드러내지 않음).
+ * 가짜 데이터는 멤버가 아니면 403 을 줘서 참여 요청 화면(B-16)을 보여 준다.
+ */
 export async function findMeetingByWebex(
   webexMeetingId: string,
   signal?: AbortSignal,
 ): Promise<Meeting | null> {
   try {
-    return await api.get<Meeting>('/v1/meetings/by-webex', { query: { webexMeetingId }, signal });
+    const meeting = await api.get<Meeting>('/v1/meetings/by-webex', {
+      query: { webexMeetingId },
+      signal,
+    });
+    return withMeetingStatus(meeting);
   } catch (e) {
     if (isApiError(e) && e.status === 404) return null;
     throw e;
   }
 }
 
+/**
+ * A21. POST /api/v1/meetings/{meetingId}/participants/me — 내 참가 기록을 만든다.
+ * 프로젝트 활성 멤버만. 이미 있으면 기존 기록을 돌려준다. 종료된 회의는 409 MEETING_ALREADY_ENDED.
+ */
 /** A02. GET /api/v1/meetings/{meetingId} — DB 회의 정보와 현재 연결·수집·동의 상태 */
-export function getMeeting(meetingId: string, signal?: AbortSignal) {
-  return api.get<MeetingDetail>(`/v1/meetings/${enc(meetingId)}`, { signal });
+export async function getMeeting(meetingId: string, signal?: AbortSignal) {
+  return withMeetingStatus(
+    await api.get<MeetingDetail>(`/v1/meetings/${enc(meetingId)}`, { signal }),
+  );
 }
 
 export function joinMeeting(meetingId: string, signal?: AbortSignal) {

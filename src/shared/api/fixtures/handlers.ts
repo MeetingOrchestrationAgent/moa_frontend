@@ -298,9 +298,10 @@ export const fixtureHandlers: FixtureHandler[] = [
         return error(400, 'INVALID_REQUEST', 'webexMeetingId 와 title 이 필요합니다.');
       }
       if (isRegistered(req.scenario)) {
-        return {
-          ...error(409, 'MEETING_EXISTS', '이미 프로젝트에 연결된 회의입니다.'),
-        };
+        // moa_backend 처럼 같은 프로젝트 회의면 기존 meetingId 를 함께 준다
+        const exists = error(409, 'MEETING_EXISTS', '이미 프로젝트에 연결된 회의입니다.');
+        const meetingId = readFixtureMeeting(req.scenario).meetingId;
+        return { ...exists, body: { ...(exists.body as object), meetingId } };
       }
       return {
         status: 201,
@@ -342,10 +343,20 @@ export const fixtureHandlers: FixtureHandler[] = [
       return { status: 202, body: { meetingId: m.meetingId, agentStatus: 'CONNECTING' } };
     },
   },
+  // A21. 내 참가 등록. 이미 있으면 기존 기록, 종료된 회의는 409
   {
     method: 'POST',
     path: '/v1/meetings/:meetingId/participants/me',
-    respond: (req) => requireAuth(req) ?? { status: 200, body: fixtureParticipants[0] },
+    respond: (req) => {
+      const denied = requireAuth(req);
+      if (denied) return denied;
+      const m = readFixtureMeeting(req.scenario);
+      if (m.meetingStatus === 'COMPLETED') {
+        return error(409, 'MEETING_ALREADY_ENDED', '종료된 회의입니다.');
+      }
+      const me = fixtureParticipants.find((p) => p.participantId === m.myParticipantId);
+      return { status: 200, body: { ...me, role: m.myRole, isPresent: null } };
+    },
   },
   // A07. 참여자 목록
   {

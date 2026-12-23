@@ -46,8 +46,6 @@
 
 .answerText {
   margin: 0;
-  line-height: var(--moa-line-height-relaxed);
-  white-space: pre-wrap;
 }
 
 .note {

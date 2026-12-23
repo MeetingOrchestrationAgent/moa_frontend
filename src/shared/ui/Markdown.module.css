@@ -1,0 +1,139 @@
+/* AI 답변 마크다운. 440px 패널에 맞춰 제목을 본문보다 조금만 크게 둔다 */
+.markdown {
+  line-height: var(--moa-line-height-relaxed);
+  overflow-wrap: anywhere;
+}
+
+.markdown > :first-child {
+  margin-top: 0;
+}
+
+.markdown > :last-child {
+  margin-bottom: 0;
+}
+
+.markdown p,
+.markdown ul,
+.markdown ol,
+.markdown pre,
+.markdown blockquote,
+.markdown .tableWrap {
+  margin: 0 0 var(--moa-space-10);
+}
+
+.markdown h1,
+.markdown h2,
+.markdown h3,
+.markdown h4,
+.markdown h5,
+.markdown h6 {
+  margin: var(--moa-space-14) 0 var(--moa-space-6);
+  font-weight: var(--moa-font-weight-semibold);
+  line-height: var(--moa-line-height-base);
+  color: var(--moa-color-text);
+}
+
+.markdown h1 {
+  font-size: var(--moa-font-size-2xl);
+}
+
+.markdown h2 {
+  font-size: var(--moa-font-size-xl);
+}
+
+.markdown h3 {
+  font-size: var(--moa-font-size-lg);
+}
+
+.markdown h4,
+.markdown h5,
+.markdown h6 {
+  font-size: var(--moa-font-size-base);
+}
+
+.markdown strong {
+  font-weight: var(--moa-font-weight-semibold);
+  color: var(--moa-color-text);
+}
+
+.markdown ul,
+.markdown ol {
+  padding-left: var(--moa-space-20);
+}
+
+.markdown li + li {
+  margin-top: var(--moa-space-4);
+}
+
+.markdown li > ul,
+.markdown li > ol {
+  margin: var(--moa-space-4) 0 0;
+}
+
+.markdown a {
+  color: var(--moa-color-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-color: var(--moa-color-text-faint);
+}
+
+.markdown a:hover {
+  text-decoration-color: var(--moa-color-text);
+}
+
+.markdown code {
+  padding: 1px var(--moa-space-4);
+  border-radius: var(--moa-radius-xs);
+  background: var(--moa-color-fill);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.92em;
+}
+
+.markdown pre {
+  padding: var(--moa-space-10) var(--moa-space-12);
+  border: 1px solid var(--moa-color-border);
+  border-radius: var(--moa-radius-md);
+  background: var(--moa-color-surface);
+  overflow-x: auto;
+}
+
+.markdown pre code {
+  padding: 0;
+  background: none;
+  font-size: var(--moa-font-size-sm);
+  white-space: pre;
+}
+
+.markdown blockquote {
+  padding-left: var(--moa-space-10);
+  border-left: 2px solid var(--moa-color-border-strong);
+  color: var(--moa-color-text-secondary);
+}
+
+.markdown hr {
+  margin: var(--moa-space-14) 0;
+  border: 0;
+  border-top: 1px solid var(--moa-color-border);
+}
+
+.tableWrap {
+  overflow-x: auto;
+}
+
+.markdown table {
+  border-collapse: collapse;
+  font-size: var(--moa-font-size-md);
+}
+
+.markdown th,
+.markdown td {
+  padding: var(--moa-space-6) var(--moa-space-10);
+  border: 1px solid var(--moa-color-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.markdown th {
+  background: var(--moa-color-elevated);
+  font-weight: var(--moa-font-weight-semibold);
+}
