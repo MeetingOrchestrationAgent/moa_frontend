@@ -12,6 +12,8 @@ export type { ConfirmDialogProps } from './ConfirmDialog';
 export { MoreMenu } from './Menu';
 export type { MenuItem } from './Menu';
 export { Dots } from './Dots';
+export { Markdown } from './Markdown';
+export type { MarkdownProps } from './Markdown';
 export { MoaMark } from './MoaMark';
 export { BottomBar, Hint, Screen } from './Screen';
 export { StateView } from './StateView';
