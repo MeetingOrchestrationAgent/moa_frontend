@@ -176,7 +176,6 @@ function SegmentRow({
           participants={participants}
           displayName={s.speakerDisplayName}
         />
-        {s.speakerStatus === 'ESTIMATED' && <span className={styles.tag}>추정</span>}
         <time className={styles.time} dateTime={s.startedAt ?? undefined}>
           {formatClock(s.startedAt)}
         </time>

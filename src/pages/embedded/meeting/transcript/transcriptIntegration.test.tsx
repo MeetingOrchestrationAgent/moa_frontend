@@ -57,7 +57,7 @@ afterEach(() => {
   tokenStore.clear();
 });
 
-it('Spring SSE가 한글 바이트 중간에서 나뉘어도 확정 전사와 추정 화자를 한 번만 표시한다', async () => {
+it('Spring SSE가 한글 바이트 중간에서 나뉘어도 확정 전사와 화자를 한 번만 표시한다', async () => {
   const meeting = fixtureMeetingDetail('host');
   const segment = {
     segmentId: '22',
@@ -124,7 +124,7 @@ it('Spring SSE가 한글 바이트 중간에서 나뉘어도 확정 전사와 �
     state,
   );
   expect(html).toContain('김민수');
-  expect(html).toContain('추정');
+  expect(html).not.toContain('추정');
   expect(html.split(segment.text)).toHaveLength(2);
 
   const guestSegment: TranscriptSegment = {
