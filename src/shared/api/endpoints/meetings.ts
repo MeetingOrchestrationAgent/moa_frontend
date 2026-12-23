@@ -98,6 +98,22 @@ export function joinAgent(meetingId: string) {
   return api.post<AgentJoinResponse>(`/v1/meetings/${enc(meetingId)}/agent/join`);
 }
 
+/** 회의 초대 링크. inviteUrl 은 백엔드가 만든 전체 주소, expiresAt 은 만료 시각 (발급 후 24시간) */
+export interface MeetingInvite {
+  inviteUrl: string;
+  expiresAt: string;
+}
+
+/**
+ * POST /api/v1/meetings/{meetingId}/invites — 회의 초대 링크를 새로 만든다 (201).
+ * 프로젝트 OWNER 또는 이 회의의 HOST·ADMIN 만. 종료된 회의는 409 MEETING_ALREADY_ENDED,
+ * 참가 주소가 없으면 백엔드가 발급자의 Webex 토큰으로 조회한다. 조회 실패는 409 WEBEX_JOIN_URL_UNAVAILABLE,
+ * 토큰이 없거나 만료면 409 WEBEX_REAUTH_REQUIRED.
+ */
+export function createMeetingInvite(meetingId: string) {
+  return api.post<MeetingInvite>(`/v1/meetings/${enc(meetingId)}/invites`);
+}
+
 /** A07. 회의 참여자 목록 */
 export function listParticipants(
   meetingId: string,

@@ -78,3 +78,8 @@
     animation: none;
   }
 }
+
+/* 제목 줄 초대 버튼과 더 보기 버튼 사이 */
+.invite {
+  margin-right: var(--moa-space-4);
+}

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   controlCollection,
+  createMeetingInvite,
   getMeeting,
   endMeeting,
   getProject,
@@ -27,6 +28,11 @@ export function useMeetingDetail(meetingId: string) {
     queryKey: meetingKeys.detail(meetingId),
     queryFn: ({ signal }) => getMeeting(meetingId, signal),
   });
+}
+
+/** 회의 초대 링크 만들기. 매번 새 링크를 받는다 */
+export function useCreateInvite(meetingId: string) {
+  return useMutation({ mutationFn: () => createMeetingInvite(meetingId) });
 }
 
 /** P03. 뒤로가기 글자에 프로젝트 이름을 쓴다 */
