@@ -14,7 +14,7 @@ import {
   submitConsent,
 } from '@/shared/api/endpoints';
 import { tokenStore } from '@/shared/auth/tokenStore';
-import type { MeetingDetail, Participant } from '@/shared/model';
+import type { MeetingDetail, Participant, TranscriptSegment } from '@/shared/model';
 import { fixtureMeetingDetail } from '@/shared/api/fixtures/data';
 import { parseRealtimeEvent } from '@/shared/ws';
 import { meetingSse } from '@/shared/ws/sse';
@@ -126,6 +126,15 @@ it('Spring SSE가 한글 바이트 중간에서 나뉘어도 확정 전사와 �
   expect(html).toContain('김민수');
   expect(html).toContain('추정');
   expect(html.split(segment.text)).toHaveLength(2);
+
+  const guestSegment: TranscriptSegment = {
+    ...segment,
+    speakerParticipantId: null,
+    speakerStatus: 'UNKNOWN',
+    speakerDisplayName: 'Webex 게스트',
+  };
+  const guestHtml = renderTranscript(meeting, [], mergeSegments(emptyTranscript, [guestSegment]));
+  expect(guestHtml).toContain('Webex 게스트');
 });
 
 it('회의 등록부터 수집 시작·중지·재개와 종료까지 Spring 경로와 요청 본문을 사용한다', async () => {

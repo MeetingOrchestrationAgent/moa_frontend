@@ -175,8 +175,8 @@ function QuoteSource({
 }) {
   const speaker =
     s.speakerStatus === 'IDENTIFIED' || s.speakerStatus === 'ESTIMATED'
-      ? (participantName(participants, s.speakerParticipantId) ?? '참석자')
-      : '미확인 화자';
+      ? (participantName(participants, s.speakerParticipantId) ?? s.speakerDisplayName ?? '참석자')
+      : (s.speakerDisplayName ?? '미확인 화자');
   return (
     <span className={styles.quoteSource}>
       <span className={styles.quoteMeta}>

@@ -140,12 +140,14 @@ export function TranscriptTab() {
 function Speaker({
   participantId,
   participants,
+  displayName,
 }: {
   participantId: string | null | undefined;
   participants: Map<string, Participant> | undefined;
+  displayName?: string | null;
 }) {
-  const name = participantName(participants, participantId);
-  return participantId ? <PersonChip name={name ?? '참석자'} /> : <PersonChip kind="unknown" />;
+  const name = participantName(participants, participantId) ?? displayName;
+  return participantId || name ? <PersonChip name={name ?? '참석자'} /> : <PersonChip kind="unknown" />;
 }
 
 function SegmentRow({
@@ -172,6 +174,7 @@ function SegmentRow({
         <Speaker
           participantId={s.speakerParticipantId}
           participants={participants}
+          displayName={s.speakerDisplayName}
         />
         {s.speakerStatus === 'ESTIMATED' && <span className={styles.tag}>추정</span>}
         <time className={styles.time} dateTime={s.startedAt ?? undefined}>

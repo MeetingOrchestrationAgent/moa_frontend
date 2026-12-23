@@ -12,6 +12,7 @@ export interface TranscriptSegment {
   seq: number;
   /** 화자를 검증하지 못하면 null */
   speakerParticipantId: Id | null;
+  speakerDisplayName?: string | null;
   speakerStatus: SpeakerStatus;
   transcriptType: TranscriptType;
   transcriptStatus: TranscriptStatus;
