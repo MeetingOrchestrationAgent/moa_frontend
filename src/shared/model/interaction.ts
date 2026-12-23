@@ -44,11 +44,11 @@ export interface InteractionDetail extends Interaction {
   evidence: Evidence[];
 }
 
-/** Participant = participantId, userId, nickname?, role, isPresent (상태를 재확인 중이면 null) */
+/** Participant = participantId, userId, name?, role, isPresent (상태를 재확인 중이면 null) */
 export interface Participant {
   participantId: Id;
   userId: Id;
-  nickname?: string | null;
+  name?: string | null;
   role: MeetingRole;
   isPresent: boolean | null;
 }

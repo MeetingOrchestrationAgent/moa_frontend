@@ -58,8 +58,8 @@ describe('회의 목록', () => {
   });
 
   it('끝난 회의는 요약, 그 밖에는 AI 채팅으로 간다', () => {
-    expect(meetingTarget({ meetingId: 'm1', meetingStatus: 'ENDED' })).toMatch(/m1\/summary$/);
-    expect(meetingTarget({ meetingId: 'm1', meetingStatus: 'ACTIVE' })).toMatch(/m1\/chat$/);
+    expect(meetingTarget({ meetingId: 'm1', meetingStatus: 'COMPLETED' })).toMatch(/m1\/summary$/);
+    expect(meetingTarget({ meetingId: 'm1', meetingStatus: 'IN_PROGRESS' })).toMatch(/m1\/chat$/);
     expect(meetingTarget({ meetingId: 'm1', meetingStatus: 'REGISTERED' })).toMatch(/m1\/chat$/);
   });
 });

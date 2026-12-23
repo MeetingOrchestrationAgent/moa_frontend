@@ -62,7 +62,7 @@ const ended = (
   projectId,
   webexMeetingId: `fixture-webex-${id.slice(-4)}`,
   title,
-  meetingStatus: 'ENDED' as const,
+  meetingStatus: 'COMPLETED' as const,
   agentStatus: 'DISCONNECTED' as const,
   startedAt,
   endedAt: new Date(Date.parse(startedAt) + minutes * 60_000).toISOString(),

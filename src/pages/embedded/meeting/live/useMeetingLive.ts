@@ -1,17 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { isApiError } from '@/shared/api';
-import { issueEventsTicket } from '@/shared/api/endpoints';
+import { meetingSse } from '@/shared/ws/sse';
 import { fixtureTransport } from '@/shared/api/fixtures/liveStore';
 import { env } from '@/shared/config/env';
-import type { Interaction, MeetingDetail } from '@/shared/model';
+import type { Interaction, MeetingDetail, Participant } from '@/shared/model';
 import { isInteractionFinished } from '@/shared/model';
-import {
-  connectMeeting,
-  createWebSocketTransport,
-  type ConnectionState,
-  type RealtimeEvent,
-} from '@/shared/ws';
+import { connectMeeting, type ConnectionState, type RealtimeEvent } from '@/shared/ws';
 import { meetingKeys } from '../meetingQueries';
 import { liveKeys, loadTranscriptsAfter } from './liveQueries';
 import {
@@ -26,9 +21,7 @@ import {
 
 function transport() {
   // import.meta.env.DEV 를 직접 써야 프로덕션 빌드에서 가짜 이벤트 흐름이 빠진다
-  return import.meta.env.DEV && env.useFixtures
-    ? fixtureTransport
-    : createWebSocketTransport(env.wsBaseUrl);
+  return import.meta.env.DEV && env.useFixtures ? fixtureTransport : meetingSse;
 }
 
 /** 다시 시도해도 소용없는 티켓 오류 (로그인 만료·권한 없음·회의 없음) */
@@ -42,7 +35,7 @@ export function useMeetingLive(meeting: MeetingDetail): ConnectionState | null {
   const qc = useQueryClient();
   const { meetingId } = meeting;
   // 종료 처리 중(ENDING)까지 연다. 종료된 회의(ENDED)는 화면이 다시 읽어서 확인한다 (요약·종료 후 채팅)
-  const enabled = meeting.meetingStatus !== 'ENDED';
+  const enabled = meeting.meetingStatus !== 'COMPLETED';
   const [state, setState] = useState<ConnectionState | null>(null);
 
   useEffect(() => {
@@ -85,11 +78,26 @@ export function useMeetingLive(meeting: MeetingDetail): ConnectionState | null {
             s ? applyPartial(s, e.payload) : s,
           );
           break;
-        case 'TRANSCRIPT_FINAL':
-          qc.setQueryData<TranscriptState>(liveKeys.transcripts(meetingId), (s) =>
-            s ? applyFinal(s, e.payload) : s,
-          );
+        case 'TRANSCRIPT_FINAL': {
+          const speakerId = e.payload.segment.speakerParticipantId;
+          const participantsKey = liveKeys.participants(meetingId);
+          const participants = qc.getQueryData<Participant[]>(participantsKey);
+          if (
+            speakerId &&
+            participants &&
+            !participants.some((person) => person.participantId === speakerId)
+          ) {
+            void qc.invalidateQueries({ queryKey: participantsKey });
+          }
+          const key = liveKeys.transcripts(meetingId);
+          const apply = () =>
+            qc.setQueryData<TranscriptState>(key, (s) => (s ? applyFinal(s, e.payload) : s));
+          // 초기 목록을 읽는 사이 수신된 발언도 조회 결과와 병합한다.
+          const query = qc.getQueryCache().find({ queryKey: key, exact: true });
+          if (query?.state.fetchStatus === 'fetching') void query.promise?.then(apply, () => {});
+          apply();
           break;
+        }
         case 'PARTICIPANT_CHANGED':
           void qc.invalidateQueries({ queryKey: liveKeys.participants(meetingId) });
           break;
@@ -99,31 +107,55 @@ export function useMeetingLive(meeting: MeetingDetail): ConnectionState | null {
       }
     };
 
-    const onReconnected = async () => {
+    let syncing = false;
+    let stopped = false;
+    const refresh = async () => {
       void qc.invalidateQueries({ queryKey: meetingKeys.detail(meetingId), exact: true });
       void qc.invalidateQueries({ queryKey: liveKeys.interactions(meetingId), exact: true });
-      const current = qc.getQueryData<TranscriptState>(liveKeys.transcripts(meetingId));
-      if (!current) return;
+      void qc.invalidateQueries({ queryKey: liveKeys.participants(meetingId), exact: true });
+      if (syncing) return;
+      const key = liveKeys.transcripts(meetingId);
+      const query = qc.getQueryCache().find({ queryKey: key, exact: true });
+      if (!query) return;
+      syncing = true;
       try {
         // 끊긴 동안 확정된 전사를 마지막 seq 뒤부터 채운다. 남은 중간 전사는 버린다
+        if (query.state.fetchStatus === 'fetching') await query.promise;
+        const current = qc.getQueryData<TranscriptState>(key);
+        if (!current || stopped) return;
         const missed = await loadTranscriptsAfter(meetingId, lastSeq(current));
+        if (stopped) return;
         qc.setQueryData<TranscriptState>(liveKeys.transcripts(meetingId), (s) =>
           s ? mergeSegments({ ...s, partials: [] }, missed) : s,
         );
       } catch {
-        void qc.invalidateQueries({ queryKey: liveKeys.transcripts(meetingId) });
+        if (!stopped) void qc.invalidateQueries({ queryKey: liveKeys.transcripts(meetingId) });
+      } finally {
+        syncing = false;
       }
     };
 
-    return connectMeeting({
+    // 스트림 첫 바이트가 터널에서 지연되는 동안에도 저장된 전사를 표시한다.
+    let poll: ReturnType<typeof setInterval> | undefined;
+    const disconnect = connectMeeting({
       meetingId,
-      getTicket: issueEventsTicket,
       transport: transport(),
       onEvent,
-      onState: setState,
-      onReconnected: () => void onReconnected(),
+      onState: (next) => {
+        setState(next);
+        clearInterval(poll);
+        if (next === 'open') void refresh();
+        if (next === 'connecting' || next === 'reconnecting') {
+          poll = setInterval(() => void refresh(), 5000);
+        }
+      },
       isFatal,
     });
+    return () => {
+      stopped = true;
+      clearInterval(poll);
+      disconnect();
+    };
   }, [qc, meetingId, enabled]);
 
   return enabled ? state : null;

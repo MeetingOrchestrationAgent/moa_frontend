@@ -26,7 +26,7 @@ export const fixtureMeeting: Meeting = {
   projectId: fixtureProject.projectId,
   webexMeetingId: '0f3c1d2e4b5a69788796a5b4c3d2e1f0',
   title: '3차 스프린트 계획 회의',
-  meetingStatus: 'ACTIVE',
+  meetingStatus: 'IN_PROGRESS',
   agentStatus: 'CONNECTED',
   startedAt: '2026-11-26T05:00:00Z',
   endedAt: null,
@@ -38,7 +38,7 @@ export const FIXTURE_LOGIN_TICKET = 'dev-fixture-login-ticket';
 const base: MeetingDetail = {
   ...fixtureMeeting,
   myParticipantId: '3001',
-  myRole: 'PARTICIPANT',
+  myRole: 'ATTENDEE',
   collectionStatus: 'COLLECTING',
   myConsent: 'ACCEPTED',
   consentSatisfied: true,
@@ -53,7 +53,7 @@ export function fixtureMeetingDetail(scenario: FixtureScenario, now = Date.now()
   if (isEndedScenario(scenario)) {
     return {
       ...d,
-      meetingStatus: 'ENDED',
+      meetingStatus: 'COMPLETED',
       agentStatus: 'DISCONNECTED',
       collectionStatus: 'STOPPED',
       startedAt: '2026-11-26T05:00:00Z',

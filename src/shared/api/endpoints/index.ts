@@ -1,6 +1,6 @@
 export { exchangeLoginTicket, getMe, signup, webexLoginStartUrl } from './auth';
 export type { AgreementsRequest, SignupRequest, TokenResponse } from './auth';
-export { controlCollection, findMeetingByWebex, getMeeting, submitConsent } from './meetings';
+export { endMeeting, controlCollection, findMeetingByWebex, getMeeting, submitConsent } from './meetings';
 export type {
   CollectionAction,
   CollectionResponse,
@@ -18,8 +18,8 @@ export {
   removeMember,
   renameProject,
 } from './projects';
-export { joinAgent, listParticipants, issueEventsTicket } from './meetings';
-export type { AgentJoinResponse, EventsTicket } from './meetings';
+export { joinAgent, listParticipants, joinMeeting } from './meetings';
+export type { AgentJoinResponse } from './meetings';
 export { askQuestion, cancelInteraction, getInteraction, listInteractions } from './interactions';
 export type { AskRequest, AskResponse } from './interactions';
 export { listTranscripts } from './transcripts';

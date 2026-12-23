@@ -22,6 +22,7 @@ export interface EntryDeps {
   getAccessToken: () => string | null;
   clearToken: () => void;
   getMe: (signal?: AbortSignal) => Promise<User>;
+  joinMeeting: (meetingId: string, signal?: AbortSignal) => Promise<unknown>;
   findMeeting: (webexMeetingRef: string, signal?: AbortSignal) => Promise<Meeting | null>;
 }
 
@@ -54,7 +55,8 @@ export async function resolveEntry(deps: EntryDeps, signal?: AbortSignal): Promi
   }
 
   try {
-    const meeting = await deps.findMeeting(context.meeting.id, signal);
+    const meeting = await deps.findMeeting(context.meeting.instanceId || context.meeting.id, signal);
+    if (meeting?.meetingStatus === 'IN_PROGRESS') await deps.joinMeeting(meeting.meetingId, signal);
     return meeting
       ? { kind: 'meeting', context, user, meeting }
       : { kind: 'unregistered', context, user };
@@ -75,7 +77,7 @@ export function entryRedirect(result: EntryResult): string | null {
       return paths.embedded.login;
     case 'meeting':
       // 종료된 회의는 요약(E-05), 진행 중이면 AI 채팅(E-03)
-      return result.meeting.meetingStatus === 'ENDED'
+      return result.meeting.meetingStatus === 'COMPLETED'
         ? paths.embedded.meetingSummary(result.meeting.meetingId)
         : paths.embedded.meetingChat(result.meeting.meetingId);
     case 'forbidden':

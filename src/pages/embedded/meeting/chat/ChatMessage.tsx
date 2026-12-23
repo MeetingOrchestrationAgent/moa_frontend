@@ -171,16 +171,16 @@ function QuoteSource({
   participants: Map<string, Participant> | undefined;
 }) {
   const speaker =
-    s.speakerStatus === 'IDENTIFIED'
+    s.speakerStatus === 'IDENTIFIED' || s.speakerStatus === 'ESTIMATED'
       ? (participantName(participants, s.speakerParticipantId) ?? '참석자')
       : '미확인 화자';
   return (
     <span className={styles.quoteSource}>
       <span className={styles.quoteMeta}>
-        {meetingTitle} · {formatTime(s.startedAt)}
+        {meetingTitle} · {s.startedAt ? formatTime(s.startedAt) : '—'}
       </span>
       <span className={styles.quote}>
-        <span className={styles.speaker}>{speaker}</span>{' '}
+        <span className={styles.speaker}>{speaker}{s.speakerStatus === 'ESTIMATED' && ' (추정)'}</span>{' '}
         <q className={styles.quoteText}>{s.text}</q>
       </span>
     </span>

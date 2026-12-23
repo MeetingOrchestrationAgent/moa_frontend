@@ -15,7 +15,7 @@ export interface MeetingHeaderProps {
 
 /** E-03·E-04·E-05 회의 머리: 뒤로가기(프로젝트) · 제목 · 상태 줄 · 탭 */
 export function MeetingHeader({ meeting, projectName, menuItems }: MeetingHeaderProps) {
-  const ended = meeting.meetingStatus === 'ENDED' || meeting.meetingStatus === 'ENDING';
+  const ended = meeting.meetingStatus === 'COMPLETED' || meeting.meetingStatus === 'ENDING';
   const id = meeting.meetingId;
   const tabs: TabItem[] = ended
     ? [

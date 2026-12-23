@@ -12,19 +12,13 @@ import { api } from '../client';
 
 const enc = encodeURIComponent;
 
-/**
- * A03. Webex 회의 컨텍스트로 MOA 회의를 찾는다. 등록되지 않았으면 null.
- *
- * TODO(명세): A03 은 [API 명세서] v1 표에 없다. WBS B-10 메모의 `GET /meetings/by-webex` 를 경로로 쓰고,
- * 쿼리 이름은 A01 의 webexMeetingRef 를, 응답은 Meeting 을 가정했다. 미등록은 404, 프로젝트 멤버가 아니면 403 으로 가정.
- * 명세가 정해지면 이 함수만 고친다.
- */
+/** A03. 미등록 회의 또는 프로젝트 접근 권한이 없는 경우 null. */
 export async function findMeetingByWebex(
-  webexMeetingRef: string,
+  webexMeetingId: string,
   signal?: AbortSignal,
 ): Promise<Meeting | null> {
   try {
-    return await api.get<Meeting>('/v1/meetings/by-webex', { query: { webexMeetingRef }, signal });
+    return await api.get<Meeting>('/v1/meetings/by-webex', { query: { webexMeetingId }, signal });
   } catch (e) {
     if (isApiError(e) && e.status === 404) return null;
     throw e;
@@ -34,6 +28,18 @@ export async function findMeetingByWebex(
 /** A02. GET /api/v1/meetings/{meetingId} — DB 회의 정보와 현재 연결·수집·동의 상태 */
 export function getMeeting(meetingId: string, signal?: AbortSignal) {
   return api.get<MeetingDetail>(`/v1/meetings/${enc(meetingId)}`, { signal });
+}
+
+export function joinMeeting(meetingId: string, signal?: AbortSignal) {
+  return api.post<Participant>(`/v1/meetings/${enc(meetingId)}/participants/me`, undefined, {
+    signal,
+  });
+}
+
+export function endMeeting(meetingId: string) {
+  return api.post<
+    Pick<Meeting, 'meetingId' | 'meetingStatus' | 'endedAt' | 'rawTranscriptDeleteAt'>
+  >(`/v1/meetings/${enc(meetingId)}/end`);
 }
 
 export type ConsentDecision = Exclude<ConsentStatus, 'PENDING'>;
@@ -87,14 +93,4 @@ export function listParticipants(
     query: { cursor: params.cursor, size: params.size },
     signal,
   });
-}
-
-export interface EventsTicket {
-  ticket: string;
-  expiresAt: string;
-}
-
-/** A11. W01 실시간 이벤트 구독용 일회용 티켓 */
-export function issueEventsTicket(meetingId: string) {
-  return api.post<EventsTicket>(`/v1/meetings/${enc(meetingId)}/events-ticket`);
 }

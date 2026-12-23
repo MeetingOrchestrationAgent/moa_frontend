@@ -200,7 +200,7 @@ export function JoinRequestPage() {
 const ownerName = (t: JoinTarget) => t.owner.nickname || '소유자';
 
 function JoinCard({ target, me }: { target: JoinTarget; me: User | undefined }) {
-  const live = target.meeting.meetingStatus === 'ACTIVE';
+  const live = target.meeting.meetingStatus === 'IN_PROGRESS';
   return (
     <section className={styles.card} aria-label="참여 요청 내용">
       <div className={styles.cardTop}>

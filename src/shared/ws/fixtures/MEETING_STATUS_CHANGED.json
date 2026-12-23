@@ -4,7 +4,7 @@
   "eventSequence": "1",
   "occurredAt": "2026-12-14T05:00:00Z",
   "payload": {
-    "meetingStatus": "ACTIVE",
+    "meetingStatus": "IN_PROGRESS",
     "startedAt": "2026-12-14T05:00:00Z",
     "endedAt": null,
     "rawTranscriptDeleteAt": null

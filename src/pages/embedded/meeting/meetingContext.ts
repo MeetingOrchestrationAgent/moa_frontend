@@ -11,5 +11,5 @@ export function useMeetingOutlet() {
 }
 
 export function isMeetingLive(m: Pick<MeetingDetail, 'meetingStatus'>) {
-  return m.meetingStatus === 'ACTIVE' || m.meetingStatus === 'REGISTERED';
+  return m.meetingStatus === 'IN_PROGRESS' || m.meetingStatus === 'REGISTERED';
 }

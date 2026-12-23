@@ -20,7 +20,7 @@ export function joinStep(target: JoinTarget): JoinStep {
 
 /** 종료된 회의는 요약(E-05), 그 밖에는 AI 채팅(E-03) */
 export function meetingPathAfterJoin(meeting: JoinTarget['meeting']): string {
-  return meeting.meetingStatus === 'ENDED'
+  return meeting.meetingStatus === 'COMPLETED'
     ? paths.embedded.meetingSummary(meeting.meetingId)
     : paths.embedded.meetingChat(meeting.meetingId);
 }

@@ -7,12 +7,12 @@ const live: MeetingDetail = {
   projectId: 'p',
   webexMeetingId: 'w',
   title: 't',
-  meetingStatus: 'ACTIVE',
+  meetingStatus: 'IN_PROGRESS',
   agentStatus: 'CONNECTED',
   startedAt: '2026-11-26T05:00:00Z',
   endedAt: null,
   myParticipantId: '1',
-  myRole: 'PARTICIPANT',
+  myRole: 'ATTENDEE',
   collectionStatus: 'COLLECTING',
   myConsent: 'ACCEPTED',
   consentSatisfied: true,
@@ -53,7 +53,7 @@ describe('meetingStatusLine', () => {
   it('종료된 회의는 시작–종료 시각', () => {
     const line = meetingStatusLine({
       ...live,
-      meetingStatus: 'ENDED',
+      meetingStatus: 'COMPLETED',
       endedAt: '2026-11-26T06:10:00Z',
     });
     expect(line.kind).toBe('ended');
@@ -112,14 +112,14 @@ describe('collectionNotice', () => {
   });
 
   it('종료된 회의는 안내하지 않는다', () => {
-    expect(collectionNotice({ ...live, meetingStatus: 'ENDED', myConsent: 'DECLINED' })).toBeNull();
+    expect(collectionNotice({ ...live, meetingStatus: 'COMPLETED', myConsent: 'DECLINED' })).toBeNull();
   });
 });
 
 describe('agentNotice', () => {
   it('연결됐거나 종료된 회의면 안내하지 않는다', () => {
     expect(agentNotice(live)).toBeNull();
-    expect(agentNotice({ ...live, agentStatus: 'FAILED', meetingStatus: 'ENDED' })).toBeNull();
+    expect(agentNotice({ ...live, agentStatus: 'FAILED', meetingStatus: 'COMPLETED' })).toBeNull();
   });
 
   it('미입장·연결 실패: 회의 관리자에게만 입장 버튼', () => {

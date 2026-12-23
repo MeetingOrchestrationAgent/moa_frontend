@@ -55,7 +55,7 @@ function Participants({ meetingId }: { meetingId: string }) {
           {list.map((p) => (
             <li key={p.participantId}>
               <PersonChip
-                name={p.nickname ?? '참석자'}
+                name={p.name ?? '참석자'}
                 note={p.role === 'HOST' ? '호스트' : undefined}
               />
             </li>

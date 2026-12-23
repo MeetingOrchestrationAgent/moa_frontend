@@ -19,8 +19,9 @@ export function useJoinTarget() {
     queryKey: joinKey,
     queryFn: async ({ signal }): Promise<JoinData> => {
       const context = await getWebexContext();
-      const target = await getMyJoinRequest(context.meeting.id, signal);
-      return { webexMeetingRef: context.meeting.id, target };
+      const webexMeetingRef = context.meeting.instanceId || context.meeting.id;
+      const target = await getMyJoinRequest(webexMeetingRef, signal);
+      return { webexMeetingRef, target };
     },
     refetchInterval: (q) =>
       q.state.data?.target.myRequest?.status === 'PENDING' ? JOIN_POLL_MS : false,

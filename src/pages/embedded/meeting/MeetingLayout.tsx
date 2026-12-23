@@ -12,7 +12,7 @@ import { isMeetingLive, type MeetingOutletContext } from './meetingContext';
 import { ConsentScreen } from './ConsentScreen';
 import { MeetingHeader } from './MeetingHeader';
 import styles from './MeetingLayout.module.css';
-import { useConsentMutation, useMeetingDetail, useProject } from './meetingQueries';
+import { useConsentMutation, useEndMeeting, useMeetingDetail, useProject } from './meetingQueries';
 import { agentNotice, collectionNotice } from './meetingStatus';
 import { EmbeddedHeader } from '../EmbeddedHeader';
 
@@ -80,6 +80,8 @@ function MeetingView({
 }) {
   const [reconsent, setReconsent] = useState(false);
   const [confirmRevoke, setConfirmRevoke] = useState(false);
+  const [confirmEnd, setConfirmEnd] = useState(false);
+  const end = useEndMeeting(meeting);
   const consent = useConsentMutation(meeting.meetingId);
   const connection = useMeetingLive(meeting);
   const live = isMeetingLive(meeting);
@@ -98,6 +100,10 @@ function MeetingView({
     live && meeting.myConsent === 'ACCEPTED'
       ? [{ label: '음성 수집 동의 철회', danger: true, onSelect: () => setConfirmRevoke(true) }]
       : [];
+
+  if (live && meeting.myRole === 'HOST') {
+    menuItems.push({ label: 'MOA 회의 종료', danger: true, onSelect: () => setConfirmEnd(true) });
+  }
 
   // AI 가 연결되지 않았으면 AI 안내를 먼저 보여 준다. 내 동의 문제(다시 동의하기)는 함께 보여 준다
   const agent = agentNotice(meeting);
@@ -122,6 +128,20 @@ function MeetingView({
         </div>
       )}
       <Outlet context={context} />
+      <ConfirmDialog
+        open={confirmEnd}
+        title="MOA 회의를 종료할까요?"
+        description="음성 수집을 멈추고 지금까지 저장된 전사를 회의 기록으로 남깁니다."
+        confirmLabel="회의 종료"
+        danger
+        pending={end.isPending}
+        error={end.isError ? '회의를 종료하지 못했습니다. 다시 시도해 주세요.' : null}
+        onCancel={() => {
+          end.reset();
+          setConfirmEnd(false);
+        }}
+        onConfirm={() => end.mutate(undefined, { onSuccess: () => setConfirmEnd(false) })}
+      />
       <ConfirmDialog
         open={confirmRevoke}
         title="음성 수집 동의를 철회할까요?"

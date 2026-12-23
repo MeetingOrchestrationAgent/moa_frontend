@@ -51,7 +51,8 @@ export function formatTime(iso: string): string {
 }
 
 /** 14:31:48 (브라우저 시간대). 전사 발언 시각 */
-export function formatClock(iso: string): string {
+export function formatClock(iso: string | null): string {
+  if (!iso) return '—';
   const d = new Date(iso);
   return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 }
@@ -62,7 +63,7 @@ export function meetingStatusLine(
     'meetingStatus' | 'agentStatus' | 'collectionStatus' | 'startedAt' | 'endedAt'
   >,
 ): StatusLine {
-  if (m.meetingStatus === 'ENDED' || m.meetingStatus === 'ENDING') {
+  if (m.meetingStatus === 'COMPLETED' || m.meetingStatus === 'ENDING') {
     const label = m.meetingStatus === 'ENDING' ? '종료 중' : '종료됨';
     const range =
       m.startedAt && m.endedAt
@@ -117,9 +118,9 @@ export function collectionNotice(
     | 'myRole'
   >,
 ): CollectionNotice | null {
-  if (m.meetingStatus !== 'ACTIVE' && m.meetingStatus !== 'REGISTERED') return null;
+  if (m.meetingStatus !== 'IN_PROGRESS' && m.meetingStatus !== 'REGISTERED') return null;
 
-  const isHost = m.myRole === 'HOST';
+  const isHost = m.myRole === 'HOST' || m.myRole === 'ADMIN';
   const control = isHost ? hostControl(m) : null;
   const iDeclined = m.myConsent === 'DECLINED' || m.myConsent === 'REVOKED';
 
@@ -219,8 +220,8 @@ export interface AgentNotice {
 export function agentNotice(
   m: Pick<MeetingDetail, 'meetingStatus' | 'agentStatus' | 'myRole'>,
 ): AgentNotice | null {
-  if (m.meetingStatus !== 'ACTIVE' && m.meetingStatus !== 'REGISTERED') return null;
-  const isHost = m.myRole === 'HOST';
+  if (m.meetingStatus !== 'IN_PROGRESS' && m.meetingStatus !== 'REGISTERED') return null;
+  const isHost = m.myRole === 'HOST' || m.myRole === 'ADMIN';
   switch (m.agentStatus) {
     case 'CONNECTED':
       return null;

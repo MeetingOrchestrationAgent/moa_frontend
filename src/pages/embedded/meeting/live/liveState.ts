@@ -3,6 +3,7 @@
  */
 import type { Interaction, MeetingDetail, TranscriptSegment } from '@/shared/model';
 import { isInteractionFinished } from '@/shared/model';
+import { compareTranscriptChronology } from '@/shared/model/transcript';
 import {
   isNewerEventSequence,
   type InteractionStatusChangedPayload,
@@ -63,7 +64,7 @@ export function applyMeetingEvent(detail: MeetingDetail, event: RealtimeEvent): 
 // ---------- 전사 (A16 + TRANSCRIPT_*) ----------
 
 export interface TranscriptState {
-  /** 확정 전사. seq 오름차순, seq 중복 없음 */
+  /** 확정 전사. 발화 시작 시각순, seq 중복 없음 */
   segments: TranscriptSegment[];
   /** 아직 확정되지 않은 발언. utteranceId 당 하나 */
   partials: TranscriptPartialPayload[];
@@ -72,7 +73,7 @@ export interface TranscriptState {
 export const emptyTranscript: TranscriptState = { segments: [], partials: [] };
 
 export function lastSeq(state: TranscriptState): number {
-  return state.segments.at(-1)?.seq ?? 0;
+  return state.segments.reduce((latest, segment) => Math.max(latest, segment.seq), 0);
 }
 
 /** A16 결과나 확정 이벤트를 합친다. 같은 seq 는 새 값으로 바꾼다 */
@@ -80,7 +81,7 @@ export function mergeSegments(state: TranscriptState, items: TranscriptSegment[]
   if (items.length === 0) return state;
   const bySeq = new Map(state.segments.map((s) => [s.seq, s]));
   for (const s of items) bySeq.set(s.seq, s);
-  return { ...state, segments: [...bySeq.values()].sort((a, b) => a.seq - b.seq) };
+  return { ...state, segments: [...bySeq.values()].sort(compareTranscriptChronology) };
 }
 
 /** 같은 발언의 중간 전사는 최신 값으로 덮어쓴다 */

@@ -11,7 +11,7 @@ const request = (status: JoinRequest['status']): JoinRequest => ({
   requestedAt: '2026-12-16T05:41:00Z',
 });
 
-const target = (myRequest: JoinRequest | null, meetingStatus = 'ACTIVE' as const): JoinTarget => ({
+const target = (myRequest: JoinRequest | null, meetingStatus = 'IN_PROGRESS' as const): JoinTarget => ({
   project: { projectId: '2001', name: '결제 시스템 리뉴얼' },
   owner: { userId: '1002', nickname: '박민준' },
   meeting: { meetingId: 'm-1', title: '3차 스프린트 계획 회의', meetingStatus },
@@ -42,7 +42,7 @@ describe('joinStep', () => {
 
 describe('meetingPathAfterJoin', () => {
   it('종료된 회의는 요약으로', () => {
-    expect(meetingPathAfterJoin({ meetingId: 'm-1', title: 't', meetingStatus: 'ENDED' })).toBe(
+    expect(meetingPathAfterJoin({ meetingId: 'm-1', title: 't', meetingStatus: 'COMPLETED' })).toBe(
       '/embedded/webex/meetings/m-1/summary',
     );
   });

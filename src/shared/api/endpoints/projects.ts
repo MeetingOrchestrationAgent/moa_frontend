@@ -64,7 +64,7 @@ export function listProjectMeetings(
  */
 export function registerMeeting(
   projectId: string,
-  body: { webexMeetingRef: string; title: string },
+  body: { webexMeetingId: string; webexJoinUrl?: string | null; title: string },
 ) {
   return api.post<Meeting>(`${base(projectId)}/meetings`, body);
 }

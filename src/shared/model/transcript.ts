@@ -17,7 +17,29 @@ export interface TranscriptSegment {
   transcriptStatus: TranscriptStatus;
   text: string | null;
   /** UTC ISO 8601 */
-  startedAt: string;
+  startedAt: string | null;
   /** UTC ISO 8601 */
-  endedAt: string;
+  endedAt: string | null;
+}
+
+export function compareTranscriptChronology(first: TranscriptSegment, second: TranscriptSegment): number {
+  const firstTime = transcriptTimeKey(first.startedAt);
+  const secondTime = transcriptTimeKey(second.startedAt);
+  if (firstTime !== secondTime) return firstTime < secondTime ? -1 : 1;
+
+  const firstId = first.segmentId;
+  const secondId = second.segmentId;
+  if (firstId === secondId) return 0;
+  if (/^\d+$/.test(firstId) && /^\d+$/.test(secondId)) {
+    return BigInt(firstId) < BigInt(secondId) ? -1 : 1;
+  }
+  return firstId < secondId ? -1 : 1;
+}
+
+function transcriptTimeKey(value: string | null): string {
+  if (!value) return '\uffff';
+  // UTC 시각의 소수점 자릿수를 맞춰 JS 밀리초 아래의 정밀도도 보존한다.
+  return value.replace(/(?:\.(\d+))?Z$/, (_, fraction: string | undefined) =>
+    '.' + (fraction ?? '').padEnd(9, '0') + 'Z',
+  );
 }

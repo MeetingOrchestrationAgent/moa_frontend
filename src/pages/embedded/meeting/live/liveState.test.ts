@@ -17,10 +17,10 @@ const detail: MeetingDetail = {
   projectId: 'p',
   webexMeetingId: 'w',
   title: 't',
-  meetingStatus: 'ACTIVE',
+  meetingStatus: 'IN_PROGRESS',
   agentStatus: 'CONNECTED',
   myParticipantId: '1',
-  myRole: 'PARTICIPANT',
+  myRole: 'ATTENDEE',
   collectionStatus: 'COLLECTING',
   myConsent: 'ACCEPTED',
   consentSatisfied: true,
@@ -62,11 +62,11 @@ describe('applyMeetingEvent', () => {
     const m = applyMeetingEvent(
       c,
       ev('13', 'MEETING_STATUS_CHANGED', {
-        meetingStatus: 'ENDED',
+        meetingStatus: 'COMPLETED',
         endedAt: '2026-12-15T06:00:00Z',
       }),
     );
-    expect(m).toMatchObject({ meetingStatus: 'ENDED', endedAt: '2026-12-15T06:00:00Z' });
+    expect(m).toMatchObject({ meetingStatus: 'COMPLETED', endedAt: '2026-12-15T06:00:00Z' });
     expect(m.startedAt).toBe(detail.startedAt);
   });
 
@@ -110,11 +110,14 @@ describe('전사', () => {
     expect(s.segments.map((x) => x.text)).toEqual(['그러면 취소 테스트']);
   });
 
-  it('재접속 복구 결과와 이벤트가 겹쳐도 seq 순서로 한 번만 둔다', () => {
+  it('늦게 받은 발화를 시각순으로 삽입하고 복구 순번은 최댓값을 유지한다', () => {
     let s = mergeSegments(emptyTranscript, [seg(1), seg(2)]);
-    s = applyFinal(s, { utteranceId: 'x', segment: seg(4) });
-    s = mergeSegments(s, [seg(3), seg(4, 's4-new')]);
-    expect(s.segments.map((x) => x.text)).toEqual(['s1', 's2', 's3', 's4-new']);
+    s = applyFinal(s, { utteranceId: 'x', segment: { ...seg(4), startedAt: '2026-01-01T00:00:00.000001Z' } });
+    s = mergeSegments(s, [
+      { ...seg(3), startedAt: '2026-01-01T00:00:00.000002Z' },
+      { ...seg(4, 's4-new'), startedAt: '2026-01-01T00:00:00.000001Z' },
+    ]);
+    expect(s.segments.map((x) => x.text)).toEqual(['s4-new', 's3', 's1', 's2']);
     expect(lastSeq(s)).toBe(4);
     expect(lastSeq(emptyTranscript)).toBe(0);
   });

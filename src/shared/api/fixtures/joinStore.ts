@@ -132,7 +132,7 @@ function accept(scenario: FixtureScenario, request: JoinRequest) {
   request.resolvedAt = new Date().toISOString();
   if (request.joinRequestId === s.myRequest?.joinRequestId) {
     // 새 멤버는 아직 이 회의의 음성 수집에 동의하지 않았다 (B-11 동의 화면)
-    updateFixtureMeeting(scenario, { myRole: 'PARTICIPANT', myConsent: 'PENDING' });
+    updateFixtureMeeting(scenario, { myRole: 'ATTENDEE', myConsent: 'PENDING' });
     s.nextId += 1;
     s.notifications.unshift({
       notificationId: `n-${s.nextId}`,

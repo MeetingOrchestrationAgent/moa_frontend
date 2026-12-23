@@ -55,7 +55,8 @@ export function useTranscripts(meetingId: string, enabled = true) {
   return useQuery({
     queryKey: liveKeys.transcripts(meetingId),
     queryFn: async ({ signal }): Promise<TranscriptState> =>
-      mergeSegments(emptyTranscript, await loadTranscriptsAfter(meetingId, 0, signal)),
+      mergeSegments(emptyTranscript, await loadAllPages((cursor) =>
+        listTranscripts(meetingId, { cursor: cursor ?? undefined, size: 200 }, signal))),
     staleTime: Infinity,
     enabled,
   });
@@ -97,13 +98,13 @@ export function useParticipants(meetingId: string) {
   });
 }
 
-/** Participant 에는 이름이 nickname 뿐이다 (명세 Participant) */
+/** Participant 에는 이름이 name 뿐이다 (명세 Participant) */
 export function participantName(
   participants: Map<string, Participant> | undefined,
   participantId: string | null | undefined,
 ): string | null {
   if (!participantId) return null;
-  return participants?.get(participantId)?.nickname ?? null;
+  return participants?.get(participantId)?.name ?? null;
 }
 
 function usePatchMeeting(meetingId: string) {

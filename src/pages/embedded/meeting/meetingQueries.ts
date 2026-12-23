@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   controlCollection,
   getMeeting,
+  endMeeting,
   getProject,
   submitConsent,
   type CollectionAction,
@@ -43,6 +44,18 @@ function usePatchMeeting(meetingId: string) {
     qc.setQueryData<MeetingDetail>(meetingKeys.detail(meetingId), (old) =>
       old ? { ...old, ...patch } : old,
     );
+}
+
+export function useEndMeeting(meeting: MeetingDetail) {
+  const qc = useQueryClient();
+  const patch = usePatchMeeting(meeting.meetingId);
+  return useMutation({
+    mutationFn: () => endMeeting(meeting.meetingId),
+    onSuccess: (result) => {
+      patch({ ...result, collectionStatus: 'STOPPED' });
+      void qc.invalidateQueries({ queryKey: projectKeys.meetings(meeting.projectId) });
+    },
+  });
 }
 
 /** A05. 응답의 동의·수집 상태로 회의 상세를 바로 고친다 */

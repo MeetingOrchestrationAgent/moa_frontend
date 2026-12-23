@@ -17,6 +17,7 @@ function deps(overrides: Partial<EntryDeps> = {}): EntryDeps {
     clearToken: vi.fn(),
     getMe: vi.fn().mockResolvedValue(fixtureUser),
     findMeeting: vi.fn().mockResolvedValue(fixtureMeeting),
+    joinMeeting: vi.fn().mockResolvedValue({}),
     ...overrides,
   };
 }
@@ -64,7 +65,8 @@ describe('resolveEntry', () => {
       kind: 'meeting',
       meeting: fixtureMeeting,
     });
-    expect(d.findMeeting).toHaveBeenCalledWith('webex-meeting-1', undefined);
+    expect(d.findMeeting).toHaveBeenCalledWith('i-1', undefined);
+    expect(d.joinMeeting).toHaveBeenCalledWith(fixtureMeeting.meetingId, undefined);
   });
 
   it('미등록(null), 403, 500 을 구분한다', async () => {
@@ -90,7 +92,7 @@ describe('entryRedirect', () => {
       entryRedirect({
         kind: 'meeting',
         ...base,
-        meeting: { ...fixtureMeeting, meetingStatus: 'ENDED' },
+        meeting: { ...fixtureMeeting, meetingStatus: 'COMPLETED' },
       }),
     ).toBe(`/embedded/webex/meetings/${fixtureMeeting.meetingId}/summary`);
     expect(entryRedirect({ kind: 'unregistered', ...base })).toBe('/embedded/webex/projects');

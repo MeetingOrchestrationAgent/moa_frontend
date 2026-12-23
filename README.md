@@ -23,8 +23,7 @@ Webex 앱 등록과 PoC(X-01~X-03) 진행 순서는 [docs/webex-dev-setup.md](do
 
 ### 백엔드 없이 임베디드 화면 보기 (가짜 응답)
 
-백엔드(Spring)가 없는 동안 dev 모드는 `src/shared/api/fixtures` 의 가짜 응답과 가짜 Webex 회의 정보를 쓴다.
-실제 서버나 fake-backend 에 붙이려면 `.env.local` 에 `VITE_API_FIXTURES=0`. 프로덕션 빌드에는 들어가지 않는다.
+기본값은 Spring API 연결이다. 회의 이벤트와 확정 전사는 같은 API 주소에서 Bearer 인증으로 SSE를 구독한다. 더미 데이터와 가짜 Webex 컨텍스트를 쓰려면 `.env.local`에 `VITE_API_FIXTURES=1`을 설정하고 개발 서버를 다시 시작한다.
 
 - `/embedded/webex?fixture=<시나리오>` 로 진입 분기와 회의 상태를 바꿔 본다: `member`(기본), `ended`, `unregistered`, `forbidden`, `expired`, `server-error`, `outside`
   - 회의 상태(B-11): `host`(수집 전, 회의 관리자), `consent-pending`(내 동의 전), `waiting-others`(다른 참석자 미동의), `paused`, `agent-lobby`, `agent-failed`. 동의·철회·수집 시작/일시중지/재개는 가짜 응답이 상태를 기억한다(시나리오를 바꾸면 처음으로)

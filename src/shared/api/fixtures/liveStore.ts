@@ -281,7 +281,7 @@ let ticker: ReturnType<typeof setInterval> | null = null;
 let dropped = false;
 
 /** 소켓 대신 쓰는 연결. 실제 WebSocket 과 같은 콜백 순서를 지킨다 */
-export const fixtureTransport: RealtimeTransport = (_meetingId, _ticket, handlers) => {
+export const fixtureTransport: RealtimeTransport = (_meetingId, handlers) => {
   const s = live();
   const listener = (m: string) => handlers.onMessage(m);
   let closed = false;

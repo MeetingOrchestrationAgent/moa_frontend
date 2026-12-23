@@ -1,6 +1,7 @@
 import type { FixtureScenario } from './scenario';
 import type { MeetingDetail, User } from '@/shared/model';
 import { isInteractionFinished } from '@/shared/model';
+import { compareTranscriptChronology } from '@/shared/model/transcript';
 import { FIXTURE_LOGIN_TICKET } from './data';
 import { endedInteractions, endedTranscripts, readySummary, SUMMARY_TEXT } from './endedData';
 import { fixtureParticipants } from './liveData';
@@ -107,7 +108,7 @@ export const fixtureHandlers: FixtureHandler[] = [
       return { status: 200, body: tokenBody(agreeFixtureTerms(req.scenario)) };
     },
   },
-  // A03. Webex 회의로 MOA 회의 찾기 — 명세 표에 없음 (src/shared/api/endpoints/meetings.ts TODO)
+  // A03. Webex 회의로 MOA 회의 찾기
   {
     method: 'GET',
     path: '/v1/meetings/by-webex',
@@ -292,9 +293,9 @@ export const fixtureHandlers: FixtureHandler[] = [
       if (denied) return denied;
       const project = findProject(req.scenario, req.params.projectId!);
       if (!project) return error(404, 'PROJECT_NOT_FOUND', '프로젝트를 찾을 수 없습니다.');
-      const body = (req.body ?? {}) as { webexMeetingRef?: string; title?: string };
-      if (!body.webexMeetingRef || !body.title?.trim()) {
-        return error(400, 'INVALID_REQUEST', 'webexMeetingRef 와 title 이 필요합니다.');
+      const body = (req.body ?? {}) as { webexMeetingId?: string; title?: string };
+      if (!body.webexMeetingId || !body.title?.trim()) {
+        return error(400, 'INVALID_REQUEST', 'webexMeetingId 와 title 이 필요합니다.');
       }
       if (isRegistered(req.scenario)) {
         return {
@@ -305,6 +306,19 @@ export const fixtureHandlers: FixtureHandler[] = [
         status: 201,
         body: registerCurrentMeeting(req.scenario, project.projectId, body.title.trim()),
       };
+    },
+  },
+  {
+    method: 'POST',
+    path: '/v1/meetings/:meetingId/end',
+    respond: (req) => {
+      const denied = requireAuth(req);
+      if (denied) return denied;
+      const m = readFixtureMeeting(req.scenario);
+      if (m.myRole !== 'HOST') return error(403, 'FORBIDDEN', '호스트만 종료할 수 있습니다.');
+      const endedAt = m.endedAt ?? new Date().toISOString();
+      updateFixtureMeeting(req.scenario, { meetingStatus: 'COMPLETED', collectionStatus: 'STOPPED', endedAt });
+      return { status: 200, body: { meetingId: m.meetingId, meetingStatus: 'COMPLETED', endedAt, rawTranscriptDeleteAt: m.rawTranscriptDeleteAt } };
     },
   },
   // A04. AI 입장. 처리 중이면 202, 이미 연결됐으면 200
@@ -318,7 +332,7 @@ export const fixtureHandlers: FixtureHandler[] = [
       if (m.myRole !== 'HOST') {
         return error(403, 'FORBIDDEN', '회의 관리자만 AI 를 입장시킬 수 있습니다.');
       }
-      if (m.meetingStatus === 'ENDED') {
+      if (m.meetingStatus === 'COMPLETED') {
         return error(409, 'MEETING_ALREADY_ENDED', '종료된 회의입니다.');
       }
       if (m.agentStatus === 'CONNECTED') {
@@ -327,6 +341,11 @@ export const fixtureHandlers: FixtureHandler[] = [
       startAgentJoin();
       return { status: 202, body: { meetingId: m.meetingId, agentStatus: 'CONNECTING' } };
     },
+  },
+  {
+    method: 'POST',
+    path: '/v1/meetings/:meetingId/participants/me',
+    respond: (req) => requireAuth(req) ?? { status: 200, body: fixtureParticipants[0] },
   },
   // A07. 참여자 목록
   {
@@ -342,19 +361,6 @@ export const fixtureHandlers: FixtureHandler[] = [
       );
       return { status: 200, body: { items, nextCursor: null } };
     },
-  },
-  // A11. 실시간 이벤트 티켓
-  {
-    method: 'POST',
-    path: '/v1/meetings/:meetingId/events-ticket',
-    respond: (req) =>
-      requireAuth(req) ?? {
-        status: 201,
-        body: {
-          ticket: `fixture-ticket-${Date.now()}`,
-          expiresAt: new Date(Date.now() + 60_000).toISOString(),
-        },
-      },
   },
   // A12. 질문 접수
   {
@@ -385,7 +391,7 @@ export const fixtureHandlers: FixtureHandler[] = [
       if (same) return accepted({ interactionId: same });
       const body = req.body as { channel?: string; questionText?: string } | undefined;
       // 종료된 회의는 채팅만 받는다 (이슈 #17 결정. 명세는 종료 후 새 질문을 막는다)
-      if (m.meetingStatus === 'ENDED' && body?.channel !== 'CHAT') {
+      if (m.meetingStatus === 'COMPLETED' && body?.channel !== 'CHAT') {
         return error(409, 'MEETING_ALREADY_ENDED', '회의가 종료되어 음성 호출은 쓸 수 없습니다.');
       }
       const busy = otherMeeting(req)
@@ -474,7 +480,7 @@ export const fixtureHandlers: FixtureHandler[] = [
       return { status: 200, body: { ...i, evidence: [...i.evidence] } };
     },
   },
-  // A16. 확정 전사 (seq > afterSeq)
+  // A16. 확정 전사 조회와 재연결 복구
   {
     method: 'GET',
     path: '/v1/meetings/:meetingId/transcripts',
@@ -484,16 +490,35 @@ export const fixtureHandlers: FixtureHandler[] = [
       if (req.scenario === 'transcript-deleted') {
         return error(410, 'TRANSCRIPT_DELETED', '보관 기간이 지나 전사 원문이 삭제되었습니다.');
       }
-      const after = Number(req.query.get('afterSeq') ?? 0);
-      const size = Number(req.query.get('size') ?? 100);
+      const afterParam = req.query.get('afterSeq');
+      const cursor = req.query.get('cursor');
+      const after = Number(afterParam ?? 0);
+      const size = Number(req.query.get('size') ?? 20);
+      if (!Number.isInteger(after) || after < 0 || !Number.isInteger(size) || size < 1 || size > 200
+        || (cursor !== null && afterParam !== null)) {
+        return error(400, 'INVALID_REQUEST', '커서 또는 페이지 크기를 확인해 주세요.');
+      }
       const all = otherMeeting(req)
         ? endedTranscripts().map((t) => ({ ...t, meetingId: req.params.meetingId! }))
         : live(req.scenario).transcripts;
-      const rest = all.filter((t) => t.seq > after);
+      const recovery = afterParam !== null;
+      const ordered = recovery
+        ? all.filter((t) => t.seq > after).sort((a, b) => a.seq - b.seq)
+        : [...all].sort(compareTranscriptChronology);
+      const cursorIndex = cursor === null ? -1 : ordered.findIndex((t) => cursor === `${t.startedAt || '-'}/${t.segmentId}`);
+      if (cursor !== null && cursorIndex < 0) {
+        return error(400, 'INVALID_REQUEST', '전사 커서를 확인해 주세요.');
+      }
+      const rest = ordered.slice(cursorIndex + 1);
       const items = rest.slice(0, size);
+      const last = rest.length > size ? items.at(-1) : undefined;
       return {
         status: 200,
-        body: { items, nextAfterSeq: rest.length > size ? items.at(-1)!.seq : null },
+        body: {
+          items,
+          nextCursor: !recovery && last ? `${last.startedAt || '-'}/${last.segmentId}` : null,
+          nextAfterSeq: recovery && last ? last.seq : null,
+        },
       };
     },
   },
@@ -509,7 +534,7 @@ export const fixtureHandlers: FixtureHandler[] = [
         return {
           status: 200,
           body:
-            m?.meetingStatus === 'ENDED'
+            m?.meetingStatus === 'COMPLETED'
               ? readySummary(SUMMARY_TEXT)
               : { status: 'NOT_REQUESTED', summary: null, errorCode: null },
         };
@@ -526,7 +551,7 @@ export const fixtureHandlers: FixtureHandler[] = [
       if (denied) return denied;
       const decision = (req.body as { decision?: string } | undefined)?.decision;
       const now = readFixtureMeeting(req.scenario);
-      if (now.meetingStatus === 'ENDED') {
+      if (now.meetingStatus === 'COMPLETED') {
         return error(409, 'MEETING_ALREADY_ENDED', '종료된 회의입니다.');
       }
       let next: MeetingDetail;

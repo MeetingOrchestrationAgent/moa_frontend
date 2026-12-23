@@ -60,7 +60,7 @@ export function useProjectMeetings(projectId: string) {
 export type CurrentWebexMeeting =
   | { kind: 'outside' }
   | { kind: 'registered'; meetingId: string; projectId: string }
-  | { kind: 'unregistered'; webexMeetingRef: string; title: string | null }
+  | { kind: 'unregistered'; webexMeetingId: string; title: string | null }
   /** 다른 프로젝트에 등록돼 있어 볼 수 없거나(403) 확인하지 못함 */
   | { kind: 'unknown' };
 
@@ -76,12 +76,13 @@ export function useCurrentWebexMeeting() {
         return { kind: 'outside' };
       }
       try {
-        const meeting = await findMeetingByWebex(context.meeting.id, signal);
+        const webexMeetingId = context.meeting.instanceId || context.meeting.id;
+        const meeting = await findMeetingByWebex(webexMeetingId, signal);
         return meeting
           ? { kind: 'registered', meetingId: meeting.meetingId, projectId: meeting.projectId }
           : {
               kind: 'unregistered',
-              webexMeetingRef: context.meeting.id,
+              webexMeetingId,
               title: context.meeting.title,
             };
       } catch {
@@ -152,7 +153,7 @@ export function useRemoveMember(projectId: string) {
 export function useRegisterMeeting(projectId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: { webexMeetingRef: string; title: string }) =>
+    mutationFn: (body: { webexMeetingId: string; webexJoinUrl?: string | null; title: string }) =>
       registerMeeting(projectId, body),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['webex', 'current-meeting'] });

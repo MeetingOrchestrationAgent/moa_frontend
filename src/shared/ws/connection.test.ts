@@ -9,15 +9,14 @@ const event = (seq: string, meetingId = 'm1') => ({
   payload: { agentStatus: 'CONNECTED' },
 });
 
-function setup(getTicket = vi.fn(async () => ({ ticket: 't' }))) {
+function setup() {
   const sockets: { handlers: TransportHandlers; close: ReturnType<typeof vi.fn> }[] = [];
   const states: ConnectionState[] = [];
   const events: unknown[] = [];
   const onReconnected = vi.fn();
   const stop = connectMeeting({
     meetingId: 'm1',
-    getTicket,
-    transport: (_m, _t, handlers) => {
+    transport: (_m, handlers) => {
       const close = vi.fn();
       sockets.push({ handlers, close });
       return close;
@@ -28,14 +27,14 @@ function setup(getTicket = vi.fn(async () => ({ ticket: 't' }))) {
     isFatal: (e) => e === 'forbidden',
     backoff: () => 1000,
   });
-  return { sockets, states, events, onReconnected, stop, getTicket };
+  return { sockets, states, events, onReconnected, stop };
 }
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
 describe('connectMeeting', () => {
-  it('티켓을 받아 열고, 같은 회의 이벤트만 넘긴다', async () => {
+  it('연결을 열고, 같은 회의 이벤트만 넘긴다', async () => {
     const c = setup();
     await vi.advanceTimersByTimeAsync(0);
     c.sockets[0]!.handlers.onOpen();
@@ -46,34 +45,23 @@ describe('connectMeeting', () => {
     expect(c.events).toHaveLength(1);
   });
 
-  it('끊기면 새 티켓으로 다시 열고 복구를 알린다', async () => {
+  it('끊기면 다시 열고 복구를 알린다', async () => {
     const c = setup();
     await vi.advanceTimersByTimeAsync(0);
     c.sockets[0]!.handlers.onOpen();
     c.sockets[0]!.handlers.onClose();
     expect(c.states.at(-1)).toBe('reconnecting');
     await vi.advanceTimersByTimeAsync(1000);
-    expect(c.getTicket).toHaveBeenCalledTimes(2);
     c.sockets[1]!.handlers.onOpen();
     expect(c.states.at(-1)).toBe('open');
     expect(c.onReconnected).toHaveBeenCalledTimes(1);
   });
 
   it('권한 오류면 더 시도하지 않는다', async () => {
-    const c = setup(vi.fn(async () => Promise.reject('forbidden')));
+    const c = setup();
+    c.sockets[0]!.handlers.onClose('forbidden');
     await vi.advanceTimersByTimeAsync(5000);
     expect(c.states).toEqual(['connecting', 'failed']);
-    expect(c.getTicket).toHaveBeenCalledTimes(1);
-  });
-
-  it('티켓 발급이 일시적으로 실패하면 다시 시도한다', async () => {
-    const getTicket = vi
-      .fn()
-      .mockRejectedValueOnce(new Error('network'))
-      .mockResolvedValue({ ticket: 't' });
-    const c = setup(getTicket);
-    await vi.advanceTimersByTimeAsync(1000);
-    expect(getTicket).toHaveBeenCalledTimes(2);
     expect(c.sockets).toHaveLength(1);
   });
 

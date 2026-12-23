@@ -39,14 +39,14 @@ export function memberSummary(names: readonly string[], shown = 3): string {
 
 export const MEETING_STATUS_LABEL: Record<MeetingStatus, string> = {
   REGISTERED: '예정',
-  ACTIVE: '진행 중',
+  IN_PROGRESS: '진행 중',
   ENDING: '종료 중',
-  ENDED: '종료',
+  COMPLETED: '종료',
 };
 
 /** 회의를 누르면: 진행 중·예정이면 AI 채팅(E-03), 끝났으면 요약(E-05) */
 export function meetingTarget(m: Pick<Meeting, 'meetingId' | 'meetingStatus'>): string {
-  return m.meetingStatus === 'ENDED' || m.meetingStatus === 'ENDING'
+  return m.meetingStatus === 'COMPLETED' || m.meetingStatus === 'ENDING'
     ? paths.embedded.meetingSummary(m.meetingId)
     : paths.embedded.meetingChat(m.meetingId);
 }

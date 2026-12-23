@@ -170,10 +170,11 @@ function SegmentRow({
     <div className={styles.row}>
       <span className={styles.head}>
         <Speaker
-          participantId={s.speakerStatus === 'IDENTIFIED' ? s.speakerParticipantId : null}
+          participantId={s.speakerParticipantId}
           participants={participants}
         />
-        <time className={styles.time} dateTime={s.startedAt}>
+        {s.speakerStatus === 'ESTIMATED' && <span className={styles.tag}>추정</span>}
+        <time className={styles.time} dateTime={s.startedAt ?? undefined}>
           {formatClock(s.startedAt)}
         </time>
         {s.transcriptType === 'QUESTION' && <span className={styles.tag}>AI 호출</span>}

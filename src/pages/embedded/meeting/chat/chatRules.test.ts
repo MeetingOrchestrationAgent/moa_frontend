@@ -12,7 +12,7 @@ const m = {
   collectionStatus: 'COLLECTING',
   activeInteraction: null,
   myParticipantId: '1',
-  myRole: 'PARTICIPANT',
+  myRole: 'ATTENDEE',
 } as const;
 
 describe('질문 잠금', () => {

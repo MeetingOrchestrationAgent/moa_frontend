@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { paths } from '@/app/paths';
 import type { Meeting, Project } from '@/shared/model';
@@ -72,20 +73,40 @@ function ConnectMeeting({ projectId }: { projectId: string }) {
   const current = useCurrentWebexMeeting();
   const register = useRegisterMeeting(projectId);
   const navigate = useNavigate();
+  const [joinUrl, setJoinUrl] = useState('');
   const c = current.data;
   if (c?.kind !== 'unregistered') return null;
+  const validUrl =
+    !joinUrl.trim() || /^https:\/\/(?:[a-z0-9-]+\.)*webex\.com\//i.test(joinUrl.trim());
 
   return (
     <div className={styles.block}>
+      <label>
+        Webex 참가 링크 (선택)
+        <input
+          className={styles.input}
+          type="url"
+          value={joinUrl}
+          onChange={(event) => setJoinUrl(event.target.value)}
+          aria-invalid={!validUrl}
+        />
+      </label>
+      {!validUrl && (
+        <span className={styles.fieldError}>Webex의 HTTPS 참가 링크를 입력해 주세요.</span>
+      )}
       <Button
         size="lg"
         block
         icon={<VideoIcon size={15} />}
-        disabled={register.isPending}
+        disabled={register.isPending || !validUrl}
         aria-busy={register.isPending}
         onClick={() =>
           register.mutate(
-            { webexMeetingRef: c.webexMeetingRef, title: c.title?.trim() || 'Webex 회의' },
+            {
+              webexMeetingId: c.webexMeetingId,
+              webexJoinUrl: joinUrl.trim() || undefined,
+              title: c.title?.trim() || 'Webex 회의',
+            },
             { onSuccess: (m) => navigate(paths.embedded.meetingChat(m.meetingId)) },
           )
         }
@@ -198,7 +219,7 @@ function Meetings({ projectId }: { projectId: string }) {
 }
 
 function MeetingRow({ meeting: m }: { meeting: Meeting }) {
-  const live = m.meetingStatus === 'ACTIVE';
+  const live = m.meetingStatus === 'IN_PROGRESS';
   return (
     <Link to={meetingTarget(m)} className={cx(styles.meetingRow, live && styles.active)}>
       <span className={styles.meetingText}>
