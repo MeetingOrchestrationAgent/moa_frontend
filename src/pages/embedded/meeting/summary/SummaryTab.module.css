@@ -45,24 +45,38 @@
   font-weight: var(--moa-font-weight-semibold);
 }
 
-.paragraph {
-  margin: 0;
-  line-height: 1.65;
+/* 요약 본문 마크다운. 섹션 제목(.heading)보다 소제목이 크지 않게 맞춘다 */
+.markdown {
   color: var(--moa-color-text-body);
-  white-space: pre-line;
+  line-height: 1.65;
   word-break: keep-all;
-  overflow-wrap: anywhere;
 }
 
-.list {
-  margin: 0;
+/* .section 을 앞에 붙여 공용 Markdown 스타일보다 우선한다 */
+.section .markdown h1,
+.section .markdown h2,
+.section .markdown h3,
+.section .markdown h4 {
+  font-size: var(--moa-font-size-md);
+  margin: var(--moa-space-12) 0 var(--moa-space-4);
+}
+
+.section .markdown ul,
+.section .markdown ol {
   padding-left: 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  color: var(--moa-color-text-body);
+}
+
+.markdown strong {
+  color: var(--moa-color-text);
+}
+
+/* 할 일 내용: 문단 여백 없이 한 줄처럼 */
+.actionText {
   line-height: var(--moa-line-height-base);
-  word-break: keep-all;
+}
+
+.actionText p {
+  margin: 0;
 }
 
 .actions {
