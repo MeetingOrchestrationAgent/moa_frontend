@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Outlet, useParams } from 'react-router';
 import { paths } from '@/app/paths';
 import { isApiError } from '@/shared/api';
-import type { MeetingDetail } from '@/shared/model';
+import type { MeetingDetail, ProjectRole } from '@/shared/model';
 import { Button, ConfirmDialog, Screen, StateView, type MenuItem } from '@/shared/ui';
 import { AgentPanel } from './AgentPanel';
 import { CollectionPanel } from './CollectionPanel';
@@ -13,9 +13,17 @@ import { isMeetingLive, type MeetingOutletContext } from './meetingContext';
 import { ConsentScreen } from './ConsentScreen';
 import { MeetingHeader } from './MeetingHeader';
 import styles from './MeetingLayout.module.css';
-import { useConsentMutation, useEndMeeting, useMeetingDetail, useProject } from './meetingQueries';
+import {
+  useConsentMutation,
+  useCreateInvite,
+  useEndMeeting,
+  useMeetingDetail,
+  useProject,
+} from './meetingQueries';
 import { agentNotice, collectionNotice } from './meetingStatus';
 import { EmbeddedHeader } from '../EmbeddedHeader';
+import { InviteLinkDialog } from './InviteLinkDialog';
+import { canCreateInvite } from './inviteRules';
 
 /**
  * meetings/:meetingId 공통 틀 (B-11). A02 로 회의 상태를 읽고
@@ -69,19 +77,29 @@ export function MeetingLayout() {
     );
   }
 
-  return <MeetingView meeting={meeting.data} projectName={projectName} />;
+  return (
+    <MeetingView
+      meeting={meeting.data}
+      projectName={projectName}
+      projectRole={project.data?.myRole ?? null}
+    />
+  );
 }
 
 function MeetingView({
   meeting,
   projectName,
+  projectRole,
 }: {
   meeting: MeetingDetail;
   projectName: string | null;
+  projectRole: ProjectRole | null;
 }) {
   const [reconsent, setReconsent] = useState(false);
   const [confirmRevoke, setConfirmRevoke] = useState(false);
   const [confirmEnd, setConfirmEnd] = useState(false);
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const invite = useCreateInvite(meeting.meetingId);
   const end = useEndMeeting(meeting);
   const consent = useConsentMutation(meeting.meetingId);
   // moa_backend 는 SSE 하나(useMeetingEventStream), 가짜 데이터는 티켓 + WebSocket(useMeetingLive) 으로 연결한다
@@ -115,10 +133,22 @@ function MeetingView({
   const showCollection = !!collection && (!agent || collection.reconsent);
   const showBanner = connection === 'reconnecting' || connection === 'failed';
   const context: MeetingOutletContext = { meeting };
+  // 열 때마다 새 링크를 받는다 (StrictMode 에서 두 번 만들지 않도록 effect 가 아니라 클릭에서 요청)
+  const openInvite = () => {
+    setInviteOpen(true);
+    invite.mutate();
+  };
 
   return (
     <Screen
-      header={<MeetingHeader meeting={meeting} projectName={projectName} menuItems={menuItems} />}
+      header={
+        <MeetingHeader
+          meeting={meeting}
+          projectName={projectName}
+          menuItems={menuItems}
+          onInvite={canCreateInvite(meeting, projectRole) ? openInvite : undefined}
+        />
+      }
       flush
       bodyClassName={styles.body}
     >
@@ -132,6 +162,17 @@ function MeetingView({
         </div>
       )}
       <Outlet context={context} />
+      <InviteLinkDialog
+        open={inviteOpen}
+        invite={invite.data}
+        pending={invite.isPending}
+        error={invite.error}
+        onRenew={() => invite.mutate()}
+        onClose={() => {
+          setInviteOpen(false);
+          invite.reset();
+        }}
+      />
       <ConfirmDialog
         open={confirmEnd}
         title="MOA 회의를 종료할까요?"

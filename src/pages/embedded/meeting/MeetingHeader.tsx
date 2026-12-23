@@ -1,6 +1,15 @@
 import { paths } from '@/app/paths';
 import type { MeetingDetail } from '@/shared/model';
-import { cx, MoreMenu, StatusDot, Tabs, type MenuItem, type TabItem } from '@/shared/ui';
+import {
+  Button,
+  cx,
+  LinkIcon,
+  MoreMenu,
+  StatusDot,
+  Tabs,
+  type MenuItem,
+  type TabItem,
+} from '@/shared/ui';
 import styles from './MeetingHeader.module.css';
 import { formatElapsed, meetingStatusLine } from './meetingStatus';
 import { useNow } from './useNow';
@@ -11,10 +20,12 @@ export interface MeetingHeaderProps {
   meeting: MeetingDetail;
   projectName: string | null;
   menuItems: MenuItem[];
+  /** 있으면 제목 줄에 초대 버튼을 보여 준다 (초대 링크를 만들 수 있는 사람만) */
+  onInvite?: () => void;
 }
 
 /** E-03·E-04·E-05 회의 머리: 뒤로가기(프로젝트) · 제목 · 상태 줄 · 탭 */
-export function MeetingHeader({ meeting, projectName, menuItems }: MeetingHeaderProps) {
+export function MeetingHeader({ meeting, projectName, menuItems, onInvite }: MeetingHeaderProps) {
   const ended = meeting.meetingStatus === 'COMPLETED' || meeting.meetingStatus === 'ENDING';
   const id = meeting.meetingId;
   const tabs: TabItem[] = ended
@@ -31,7 +42,23 @@ export function MeetingHeader({ meeting, projectName, menuItems }: MeetingHeader
   return (
     <EmbeddedHeader
       back={{ to: paths.embedded.project(meeting.projectId), label: projectName ?? '프로젝트' }}
-      actions={<MoreMenu items={menuItems} />}
+      actions={
+        <>
+          {onInvite && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              icon={<LinkIcon />}
+              onClick={onInvite}
+              className={styles.invite}
+            >
+              초대
+            </Button>
+          )}
+          <MoreMenu items={menuItems} />
+        </>
+      }
       context={projectName ? projectContext(projectName) : undefined}
       title={meeting.title}
       subtitle={<StatusLineView meeting={meeting} />}

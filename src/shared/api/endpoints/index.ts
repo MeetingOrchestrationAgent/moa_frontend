@@ -26,8 +26,8 @@ export {
   removeMember,
   renameProject,
 } from './projects';
-export { joinAgent, listParticipants } from './meetings';
-export type { AgentJoinResponse } from './meetings';
+export { createMeetingInvite, joinAgent, listParticipants } from './meetings';
+export type { AgentJoinResponse, MeetingInvite } from './meetings';
 export {
   askQuestion,
   cancelInteraction,

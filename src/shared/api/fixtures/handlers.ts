@@ -322,6 +322,30 @@ export const fixtureHandlers: FixtureHandler[] = [
       return { status: 200, body: { meetingId: m.meetingId, meetingStatus: 'COMPLETED', endedAt, rawTranscriptDeleteAt: m.rawTranscriptDeleteAt } };
     },
   },
+  // 회의 초대 링크. moa_backend 처럼 프론트 주소의 /join/{code} 를 24시간 유효하게 준다
+  {
+    method: 'POST',
+    path: '/v1/meetings/:meetingId/invites',
+    respond: (req) => {
+      const denied = requireAuth(req);
+      if (denied) return denied;
+      const m = readFixtureMeeting(req.scenario);
+      if (m.myRole === 'ATTENDEE') {
+        return error(403, 'FORBIDDEN', '요청을 수행할 권한이 없습니다.');
+      }
+      if (m.meetingStatus === 'COMPLETED') {
+        return error(409, 'MEETING_ALREADY_ENDED', '이미 종료된 회의입니다.');
+      }
+      const code = crypto.randomUUID();
+      return {
+        status: 201,
+        body: {
+          inviteUrl: `${globalThis.location?.origin ?? 'http://localhost:5173'}/join/${code}`,
+          expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+        },
+      };
+    },
+  },
   // A04. AI 입장. 처리 중이면 202, 이미 연결됐으면 200
   {
     method: 'POST',
