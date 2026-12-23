@@ -9,6 +9,9 @@ import {
   removeBlockReason,
   sortMeetings,
   sortMembers,
+  defaultMeetingTitle,
+  MEETING_TITLE_MAX,
+  meetingTitleError,
 } from './projectRules';
 
 describe('권한 (명세)', () => {
@@ -69,5 +72,22 @@ describe('프로젝트 이름', () => {
     expect(projectNameError('  ')).toBe('프로젝트 이름을 입력해 주세요.');
     expect(projectNameError('가'.repeat(41))).toMatch(/40자/);
     expect(projectNameError(` ${'가'.repeat(40)} `)).toBeNull();
+  });
+});
+
+describe('회의 이름', () => {
+  it('기본 이름은 "{프로젝트 이름}의 {n}번째 회의"', () => {
+    expect(defaultMeetingTitle('결제 시스템 리뉴얼', 0)).toBe('결제 시스템 리뉴얼의 1번째 회의');
+    expect(defaultMeetingTitle('  결제  ', 4)).toBe('결제의 5번째 회의');
+  });
+
+  it('기본 이름이 길면 최대 길이로 자른다', () => {
+    expect(defaultMeetingTitle('가'.repeat(120), 0)).toHaveLength(MEETING_TITLE_MAX);
+  });
+
+  it('빈 이름과 100자 초과를 막는다', () => {
+    expect(meetingTitleError('   ')).toBe('회의 이름을 입력해 주세요.');
+    expect(meetingTitleError('가'.repeat(MEETING_TITLE_MAX))).toBeNull();
+    expect(meetingTitleError('가'.repeat(MEETING_TITLE_MAX + 1))).toContain('100자');
   });
 });
