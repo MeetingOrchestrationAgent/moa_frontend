@@ -13,22 +13,28 @@ import { api } from '../client';
 const enc = encodeURIComponent;
 
 /**
- * A03. Webex 회의 컨텍스트로 MOA 회의를 찾는다. 등록되지 않았으면 null.
- *
- * TODO(명세): A03 은 [API 명세서] v1 표에 없다. WBS B-10 메모의 `GET /meetings/by-webex` 를 경로로 쓰고,
- * 쿼리 이름은 A01 의 webexMeetingRef 를, 응답은 Meeting 을 가정했다. 미등록은 404, 프로젝트 멤버가 아니면 403 으로 가정.
- * 명세가 정해지면 이 함수만 고친다.
+ * A03. GET /api/v1/meetings/by-webex — Webex 회의 ID 로 등록된 MOA 회의를 찾는다. 없으면 null.
+ * moa_backend 는 미등록과 프로젝트 멤버가 아닌 경우를 모두 404 로 준다 (다른 프로젝트 회의를 드러내지 않음).
+ * 가짜 데이터는 멤버가 아니면 403 을 줘서 참여 요청 화면(B-16)을 보여 준다.
  */
 export async function findMeetingByWebex(
-  webexMeetingRef: string,
+  webexMeetingId: string,
   signal?: AbortSignal,
 ): Promise<Meeting | null> {
   try {
-    return await api.get<Meeting>('/v1/meetings/by-webex', { query: { webexMeetingRef }, signal });
+    return await api.get<Meeting>('/v1/meetings/by-webex', { query: { webexMeetingId }, signal });
   } catch (e) {
     if (isApiError(e) && e.status === 404) return null;
     throw e;
   }
+}
+
+/**
+ * A21. POST /api/v1/meetings/{meetingId}/participants/me — 내 참가 기록을 만든다.
+ * 프로젝트 활성 멤버만. 이미 있으면 기존 기록을 돌려준다. 종료된 회의는 409 MEETING_ALREADY_ENDED.
+ */
+export function joinMeeting(meetingId: string) {
+  return api.post<Participant>(`/v1/meetings/${enc(meetingId)}/participants/me`);
 }
 
 /** A02. GET /api/v1/meetings/{meetingId} — DB 회의 정보와 현재 연결·수집·동의 상태 */

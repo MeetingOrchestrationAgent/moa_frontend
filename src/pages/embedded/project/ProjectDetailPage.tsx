@@ -85,7 +85,7 @@ function ConnectMeeting({ projectId }: { projectId: string }) {
         aria-busy={register.isPending}
         onClick={() =>
           register.mutate(
-            { webexMeetingRef: c.webexMeetingRef, title: c.title?.trim() || 'Webex 회의' },
+            { webexMeetingId: c.webexMeetingId, title: c.title?.trim() || 'Webex 회의' },
             { onSuccess: (m) => navigate(paths.embedded.meetingChat(m.meetingId)) },
           )
         }

@@ -3,7 +3,9 @@ import { isApiError, loadAllPages } from '@/shared/api';
 import {
   createProject,
   deleteProject,
+  existingMeetingId,
   findMeetingByWebex,
+  joinMeeting,
   listMembers,
   listProjectJoinRequests,
   listProjectMeetings,
@@ -60,7 +62,7 @@ export function useProjectMeetings(projectId: string) {
 export type CurrentWebexMeeting =
   | { kind: 'outside' }
   | { kind: 'registered'; meetingId: string; projectId: string }
-  | { kind: 'unregistered'; webexMeetingRef: string; title: string | null }
+  | { kind: 'unregistered'; webexMeetingId: string; title: string | null }
   /** 다른 프로젝트에 등록돼 있어 볼 수 없거나(403) 확인하지 못함 */
   | { kind: 'unknown' };
 
@@ -81,7 +83,7 @@ export function useCurrentWebexMeeting() {
           ? { kind: 'registered', meetingId: meeting.meetingId, projectId: meeting.projectId }
           : {
               kind: 'unregistered',
-              webexMeetingRef: context.meeting.id,
+              webexMeetingId: context.meeting.id,
               title: context.meeting.title,
             };
       } catch {
@@ -148,12 +150,27 @@ export function useRemoveMember(projectId: string) {
   });
 }
 
-/** A01. 등록되면 진입 확인·회의 목록을 다시 읽는다 */
+/**
+ * A01. 등록되면 진입 확인·회의 목록을 다시 읽는다.
+ * 같은 프로젝트에 이미 등록된 회의(409 + meetingId)면 내 참가 기록(A21)을 만들고 그 회의로 간다.
+ * 다른 프로젝트 회의(409, meetingId 없음)는 오류로 남긴다.
+ */
 export function useRegisterMeeting(projectId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: { webexMeetingRef: string; title: string }) =>
-      registerMeeting(projectId, body),
+    mutationFn: async (body: {
+      webexMeetingId: string;
+      title: string;
+    }): Promise<{ meetingId: string }> => {
+      try {
+        return await registerMeeting(projectId, body);
+      } catch (e) {
+        const meetingId = existingMeetingId(e);
+        if (!meetingId) throw e;
+        await joinMeeting(meetingId);
+        return { meetingId };
+      }
+    },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['webex', 'current-meeting'] });
       void qc.invalidateQueries({ queryKey: projectKeys.meetings(projectId) });
