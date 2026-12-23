@@ -9,6 +9,7 @@ import type {
 import type { CursorPage, CursorParams } from '../types';
 import { isApiError } from '../ApiError';
 import { api } from '../client';
+import { withMeetingStatus } from './meetingAdapters';
 
 const enc = encodeURIComponent;
 
@@ -22,7 +23,11 @@ export async function findMeetingByWebex(
   signal?: AbortSignal,
 ): Promise<Meeting | null> {
   try {
-    return await api.get<Meeting>('/v1/meetings/by-webex', { query: { webexMeetingId }, signal });
+    const meeting = await api.get<Meeting>('/v1/meetings/by-webex', {
+      query: { webexMeetingId },
+      signal,
+    });
+    return withMeetingStatus(meeting);
   } catch (e) {
     if (isApiError(e) && e.status === 404) return null;
     throw e;
@@ -38,8 +43,10 @@ export function joinMeeting(meetingId: string) {
 }
 
 /** A02. GET /api/v1/meetings/{meetingId} — DB 회의 정보와 현재 연결·수집·동의 상태 */
-export function getMeeting(meetingId: string, signal?: AbortSignal) {
-  return api.get<MeetingDetail>(`/v1/meetings/${enc(meetingId)}`, { signal });
+export async function getMeeting(meetingId: string, signal?: AbortSignal) {
+  return withMeetingStatus(
+    await api.get<MeetingDetail>(`/v1/meetings/${enc(meetingId)}`, { signal }),
+  );
 }
 
 export type ConsentDecision = Exclude<ConsentStatus, 'PENDING'>;

@@ -1,37 +1,47 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { buildUrl } from '@/shared/api/client';
-import { compileLivePaths, isLivePath } from '@/shared/api/livePaths';
+import { toMeetingStatus } from '@/shared/api/endpoints/meetingAdapters';
 import { tokenStore } from '@/shared/auth/tokenStore';
 import { env } from '@/shared/config/env';
 import type { Interaction, MeetingDetail } from '@/shared/model';
 import { isInteractionFinished } from '@/shared/model';
-import { openSseStream } from '@/shared/sse';
+import { openSseStream, type SseMessage } from '@/shared/sse';
+import { parseRealtimeEvent, type ConnectionState, type RealtimeEvent } from '@/shared/ws';
 import { meetingKeys } from '../meetingQueries';
+import { eventsPath, usesBackendStream } from './backendStream';
 import { applyChunk, applyFinished, parseChatEvent, upsertInteraction } from './chatEvents';
 import { liveKeys } from './liveQueries';
+import { createMeetingEventHandlers } from './meetingEventHandlers';
 
-const eventsPath = (meetingId: string) => `/v1/meetings/${encodeURIComponent(meetingId)}/events`;
-
-/** 가짜 데이터만 쓰는 dev 모드에서는 열지 않는다. 혼합 모드는 이벤트 경로가 실제 백엔드일 때만 연다 */
-function usesBackendStream(meetingId: string) {
-  if (!env.useFixtures) return true;
-  return isLivePath(eventsPath(meetingId), compileLivePaths(env.apiLivePaths));
+/** SSE 메시지가 W01 회의 이벤트면 꺼낸다. 회의 상태 값은 명세 값으로 바꾼다 */
+export function parseMeetingEvent(message: SseMessage): RealtimeEvent | null {
+  const r = parseRealtimeEvent(message.data);
+  if (!r.ok) return null;
+  const e = r.event;
+  if (e.type !== 'MEETING_STATUS_CHANGED') return e;
+  return {
+    ...e,
+    payload: { ...e.payload, meetingStatus: toMeetingStatus(e.payload.meetingStatus) },
+  };
 }
 
 /**
- * 백엔드 회의 이벤트 스트림(SSE)으로 채팅 문답을 실시간 반영한다.
- * 질문 접수·답변 조각·끝 상태를 문답 목록 캐시에 넣고, 끝나면 상세(출처)를 다시 읽는다.
- * 서버는 지난 이벤트를 다시 보내지 않으므로 연결될 때마다(READY) 목록을 다시 읽는다.
- * 실시간 전사 등 명세 W01 이벤트는 useMeetingLive 가 맡는다.
+ * moa_backend 의 회의 이벤트 스트림(SSE) 하나로 실시간 변경을 반영한다 (이슈 #38, #42).
+ * - 채팅: 질문 접수·답변 조각·끝 상태를 문답 목록 캐시에 넣고, 끝나면 상세(출처)를 다시 읽는다.
+ * - W01 회의 이벤트(상태·전사·참여자 등): useMeetingLive 와 같은 처리로 캐시에 반영한다.
+ * 서버는 지난 이벤트를 다시 보내지 않으므로 연결될 때마다(READY) 목록을, 다시 연결되면 회의·전사도 다시 읽는다.
+ * 연결 상태를 돌려줘 회의 화면의 연결 띠에 쓴다. 쓰지 않는 모드면 null.
  */
-export function useMeetingChatStream(meeting: MeetingDetail) {
+export function useMeetingEventStream(meeting: MeetingDetail): ConnectionState | null {
   const qc = useQueryClient();
   const { meetingId } = meeting;
   const enabled = usesBackendStream(meetingId);
+  const [state, setState] = useState<ConnectionState | null>(null);
 
   useEffect(() => {
     if (!enabled) return;
+    const meetingEvents = createMeetingEventHandlers(qc, meetingId);
     const listKey = liveKeys.interactions(meetingId);
     const refetchList = () => void qc.invalidateQueries({ queryKey: listKey, exact: true });
     const setActive = (
@@ -59,11 +69,18 @@ export function useMeetingChatStream(meeting: MeetingDetail) {
         if (env.devUser) headers['X-Dev-User'] = env.devUser;
         return headers;
       },
-      onState: () => {},
-      onReconnected: refetchList,
+      onState: setState,
+      onReconnected: () => {
+        refetchList();
+        void meetingEvents.onReconnected();
+      },
       onMessage: (message) => {
         const e = parseChatEvent(message, meetingId);
-        if (!e) return;
+        if (!e) {
+          const w01 = parseMeetingEvent(message);
+          if (w01) meetingEvents.onEvent(w01);
+          return;
+        }
         switch (e.type) {
           case 'READY':
             refetchList();
@@ -105,4 +122,6 @@ export function useMeetingChatStream(meeting: MeetingDetail) {
       },
     });
   }, [qc, meetingId, enabled]);
+
+  return enabled ? state : null;
 }

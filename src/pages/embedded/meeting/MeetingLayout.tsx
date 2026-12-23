@@ -8,7 +8,7 @@ import { AgentPanel } from './AgentPanel';
 import { CollectionPanel } from './CollectionPanel';
 import { ConnectionBanner } from './ConnectionBanner';
 import { useMeetingLive } from './live/useMeetingLive';
-import { useMeetingChatStream } from './live/useMeetingChatStream';
+import { useMeetingEventStream } from './live/useMeetingEventStream';
 import { isMeetingLive, type MeetingOutletContext } from './meetingContext';
 import { ConsentScreen } from './ConsentScreen';
 import { MeetingHeader } from './MeetingHeader';
@@ -82,8 +82,10 @@ function MeetingView({
   const [reconsent, setReconsent] = useState(false);
   const [confirmRevoke, setConfirmRevoke] = useState(false);
   const consent = useConsentMutation(meeting.meetingId);
-  const connection = useMeetingLive(meeting);
-  useMeetingChatStream(meeting);
+  // moa_backend 는 SSE 하나(useMeetingEventStream), 가짜 데이터는 티켓 + WebSocket(useMeetingLive) 으로 연결한다
+  const wsConnection = useMeetingLive(meeting);
+  const sseConnection = useMeetingEventStream(meeting);
+  const connection = sseConnection ?? wsConnection;
   const live = isMeetingLive(meeting);
 
   if (live && (meeting.myConsent === 'PENDING' || reconsent)) {
