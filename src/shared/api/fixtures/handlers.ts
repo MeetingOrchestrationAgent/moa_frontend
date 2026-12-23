@@ -318,8 +318,20 @@ export const fixtureHandlers: FixtureHandler[] = [
       const m = readFixtureMeeting(req.scenario);
       if (m.myRole !== 'HOST') return error(403, 'FORBIDDEN', '호스트만 종료할 수 있습니다.');
       const endedAt = m.endedAt ?? new Date().toISOString();
-      updateFixtureMeeting(req.scenario, { meetingStatus: 'COMPLETED', collectionStatus: 'STOPPED', endedAt });
-      return { status: 200, body: { meetingId: m.meetingId, meetingStatus: 'COMPLETED', endedAt, rawTranscriptDeleteAt: m.rawTranscriptDeleteAt } };
+      updateFixtureMeeting(req.scenario, {
+        meetingStatus: 'COMPLETED',
+        collectionStatus: 'STOPPED',
+        endedAt,
+      });
+      return {
+        status: 200,
+        body: {
+          meetingId: m.meetingId,
+          meetingStatus: 'COMPLETED',
+          endedAt,
+          rawTranscriptDeleteAt: m.rawTranscriptDeleteAt,
+        },
+      };
     },
   },
   // 회의 초대 링크. moa_backend 처럼 프론트 주소의 /join/{code} 를 24시간 유효하게 준다
@@ -529,8 +541,14 @@ export const fixtureHandlers: FixtureHandler[] = [
       const cursor = req.query.get('cursor');
       const after = Number(afterParam ?? 0);
       const size = Number(req.query.get('size') ?? 20);
-      if (!Number.isInteger(after) || after < 0 || !Number.isInteger(size) || size < 1 || size > 200
-        || (cursor !== null && afterParam !== null)) {
+      if (
+        !Number.isInteger(after) ||
+        after < 0 ||
+        !Number.isInteger(size) ||
+        size < 1 ||
+        size > 200 ||
+        (cursor !== null && afterParam !== null)
+      ) {
         return error(400, 'INVALID_REQUEST', '커서 또는 페이지 크기를 확인해 주세요.');
       }
       const all = otherMeeting(req)
@@ -540,7 +558,10 @@ export const fixtureHandlers: FixtureHandler[] = [
       const ordered = recovery
         ? all.filter((t) => t.seq > after).sort((a, b) => a.seq - b.seq)
         : [...all].sort(compareTranscriptChronology);
-      const cursorIndex = cursor === null ? -1 : ordered.findIndex((t) => cursor === `${t.startedAt || '-'}/${t.segmentId}`);
+      const cursorIndex =
+        cursor === null
+          ? -1
+          : ordered.findIndex((t) => cursor === `${t.startedAt || '-'}/${t.segmentId}`);
       if (cursor !== null && cursorIndex < 0) {
         return error(400, 'INVALID_REQUEST', '전사 커서를 확인해 주세요.');
       }
@@ -702,16 +723,82 @@ export const fixtureHandlers: FixtureHandler[] = [
       return { status: 204 };
     },
   },
-  // 최상위에서 .map() 같은 호출을 하면 번들러가 부수 효과로 보고 프로덕션 빌드에 가짜 응답을 남긴다
+  // moa_backend: 소유자가 참여 요청을 승인·거절 { status: APPROVED | REJECTED }
   {
-    method: 'POST',
-    path: '/v1/join-requests/:joinRequestId/accept',
-    respond: (req) => respondJoinDecision(req, 'ACCEPTED'),
+    method: 'PATCH',
+    path: '/v1/projects/:projectId/join-requests/:joinRequestId',
+    respond: (req) => {
+      const status = (req.body as { status?: string } | undefined)?.status;
+      if (status !== 'APPROVED' && status !== 'REJECTED') {
+        return error(400, 'INVALID_REQUEST', 'status 값이 올바르지 않습니다.');
+      }
+      return respondJoinDecision(req, status === 'APPROVED' ? 'ACCEPTED' : 'REJECTED');
+    },
+  },
+  // 회의 초대 링크 (moa_backend I03·I04). 코드 expired·missing·ended 로 오류를 볼 수 있다.
+  // 멤버 여부와 요청 상태는 참여 요청 시나리오(forbidden, join-pending, join-rejected)를 따른다
+  {
+    method: 'GET',
+    path: '/v1/meeting-invites/:inviteCode',
+    respond: (req) => {
+      const denied = requireAuth(req);
+      if (denied) return denied;
+      const invalid = inviteCodeError(req.params.inviteCode!);
+      if (invalid) return invalid;
+      const target = readJoinTarget(req.scenario);
+      if (isMemberNow(req.scenario)) {
+        return {
+          status: 200,
+          body: {
+            meetingId: target.meeting.meetingId,
+            projectMember: true,
+            webexJoinUrl: 'https://example.webex.com/meet/moa-fixture',
+            joinRequestStatus: null,
+          },
+        };
+      }
+      const status = target.myRequest?.status;
+      return {
+        status: 200,
+        body: {
+          meetingId: null,
+          projectMember: false,
+          webexJoinUrl: null,
+          joinRequestStatus: status === 'PENDING' || status === 'REJECTED' ? status : null,
+        },
+      };
+    },
   },
   {
     method: 'POST',
-    path: '/v1/join-requests/:joinRequestId/reject',
-    respond: (req) => respondJoinDecision(req, 'REJECTED'),
+    path: '/v1/meeting-invites/:inviteCode/join-requests',
+    respond: (req) => {
+      const denied = requireAuth(req);
+      if (denied) return denied;
+      const invalid = inviteCodeError(req.params.inviteCode!);
+      if (invalid) return invalid;
+      if (isMemberNow(req.scenario)) {
+        return error(409, 'MEMBER_ALREADY_EXISTS', '이미 프로젝트 멤버입니다.');
+      }
+      // moa_backend 처럼 대기·거절된 요청이 있으면 새로 만들지 않고 그 요청을 돌려준다
+      const mine = readJoinTarget(req.scenario).myRequest;
+      const request =
+        mine && (mine.status === 'PENDING' || mine.status === 'REJECTED')
+          ? mine
+          : sendJoinRequest(req.scenario);
+      if (request === 'exists') return error(500, 'INTERNAL_ERROR', '가짜 요청 상태 오류');
+      return {
+        status: 200,
+        body: {
+          requestId: request.joinRequestId,
+          userId: request.requester.userId,
+          name: request.requester.name ?? null,
+          email: request.requester.email ?? null,
+          status: request.status === 'ACCEPTED' ? 'APPROVED' : request.status,
+          requestedAt: request.requestedAt,
+        },
+      };
+    },
   },
   {
     method: 'GET',
@@ -752,6 +839,17 @@ function page<T>(items: T[], req: FixtureRequest) {
 }
 
 /** 참여 요청 수락·거절 (소유자·관리자) */
+function inviteCodeError(code: string): FixtureResponse | null {
+  if (code === 'missing') {
+    return error(404, 'MEETING_INVITE_NOT_FOUND', '회의 초대 링크를 찾을 수 없습니다.');
+  }
+  if (code === 'expired') {
+    return error(410, 'MEETING_INVITE_EXPIRED', '회의 초대 링크가 만료되었습니다.');
+  }
+  if (code === 'ended') return error(409, 'MEETING_ALREADY_ENDED', '이미 종료된 회의입니다.');
+  return null;
+}
+
 function respondJoinDecision(
   req: FixtureRequest,
   decision: 'ACCEPTED' | 'REJECTED',

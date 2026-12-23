@@ -49,6 +49,8 @@ export {
   listProjectJoinRequests,
   rejectJoinRequest,
 } from './joinRequests';
+export { requestJoinByInvite, resolveMeetingInvite } from './invites';
+export type { InviteJoinRequest, InviteJoinStatus, MeetingInviteResolution } from './invites';
 export {
   getUnreadNotificationCount,
   listNotifications,

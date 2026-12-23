@@ -24,23 +24,70 @@ export function cancelJoinRequest(joinRequestId: string) {
   return api.delete<void>(`/v1/join-requests/${enc(joinRequestId)}`);
 }
 
-/**
- * 한 프로젝트의 처리 대기 참여 요청 (소유자·관리자, 그 외 403). 멤버 화면에서 수락·거절한다 (이슈 #34).
- * TODO(명세): 이슈 #34 에서 추가 제안한 API 다.
- */
-export function listProjectJoinRequests(projectId: string, signal?: AbortSignal) {
-  return api.get<JoinRequest[]>(`/v1/projects/${enc(projectId)}/join-requests`, {
-    query: { status: 'PENDING' },
-    signal,
-  });
+/** moa_backend ProjectJoinRequestResponse. 초대 링크(I04)로 보낸 요청이라 회의 ID 가 없다 */
+interface BackendJoinRequest {
+  requestId: string;
+  userId: string;
+  name?: string | null;
+  email?: string | null;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  requestedAt: string;
 }
 
-/** 소유자가 수락. 요청자를 MEMBER 로 추가한다. 이미 처리됐으면 409 JOIN_REQUEST_ALREADY_RESOLVED */
-export function acceptJoinRequest(joinRequestId: string) {
-  return api.post<JoinRequest>(`/v1/join-requests/${enc(joinRequestId)}/accept`);
+function isBackendJoinRequest(v: unknown): v is BackendJoinRequest {
+  return typeof v === 'object' && v !== null && 'requestId' in v;
+}
+
+/**
+ * 백엔드 응답을 화면이 쓰는 JoinRequest 로 바꾼다. 가짜 데이터는 이미 JoinRequest 모양이라 그대로 둔다.
+ * 백엔드의 APPROVED 는 화면의 ACCEPTED 다.
+ */
+export function toJoinRequest(
+  raw: BackendJoinRequest | JoinRequest,
+  projectId: string,
+): JoinRequest {
+  if (!isBackendJoinRequest(raw)) return raw;
+  return {
+    joinRequestId: raw.requestId,
+    projectId,
+    meetingId: '',
+    requester: { userId: raw.userId, name: raw.name ?? null, email: raw.email ?? null },
+    status: raw.status === 'APPROVED' ? 'ACCEPTED' : raw.status,
+    requestedAt: raw.requestedAt,
+  };
+}
+
+/** 한 프로젝트의 처리 대기 참여 요청 (moa_backend: 프로젝트 소유자만, 그 외 403). 멤버 화면에서 수락·거절한다 */
+export async function listProjectJoinRequests(projectId: string, signal?: AbortSignal) {
+  const list = await api.get<(BackendJoinRequest | JoinRequest)[]>(
+    `/v1/projects/${enc(projectId)}/join-requests`,
+    { query: { status: 'PENDING' }, signal },
+  );
+  return list.map((r) => toJoinRequest(r, projectId));
+}
+
+/**
+ * PATCH /api/v1/projects/{projectId}/join-requests/{requestId} — 소유자가 승인(APPROVED)·거절(REJECTED)한다.
+ * 승인하면 요청자를 멤버로 추가한다. 이미 다르게 처리됐으면 409 PROJECT_JOIN_REQUEST_ALREADY_DECIDED.
+ */
+async function decideJoinRequest(
+  projectId: string,
+  joinRequestId: string,
+  status: 'APPROVED' | 'REJECTED',
+) {
+  const raw = await api.patch<BackendJoinRequest | JoinRequest>(
+    `/v1/projects/${enc(projectId)}/join-requests/${enc(joinRequestId)}`,
+    { status },
+  );
+  return toJoinRequest(raw, projectId);
+}
+
+/** 소유자가 수락 */
+export function acceptJoinRequest(request: Pick<JoinRequest, 'projectId' | 'joinRequestId'>) {
+  return decideJoinRequest(request.projectId, request.joinRequestId, 'APPROVED');
 }
 
 /** 소유자가 거절 */
-export function rejectJoinRequest(joinRequestId: string) {
-  return api.post<JoinRequest>(`/v1/join-requests/${enc(joinRequestId)}/reject`);
+export function rejectJoinRequest(request: Pick<JoinRequest, 'projectId' | 'joinRequestId'>) {
+  return decideJoinRequest(request.projectId, request.joinRequestId, 'REJECTED');
 }

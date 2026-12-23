@@ -42,12 +42,17 @@ export function useMembers(projectId: string) {
   });
 }
 
+/** 멤버 화면의 참여 요청 목록을 다시 읽는 간격 */
+export const JOIN_REQUESTS_POLL_MS = 5000;
+
 /** 프로젝트 처리 대기 참여 요청 (이슈 #34). 소유자·관리자일 때만 부른다 */
 export function useProjectJoinRequests(projectId: string, enabled: boolean) {
   return useQuery({
     queryKey: projectKeys.joinRequests(projectId),
     queryFn: ({ signal }) => listProjectJoinRequests(projectId, signal),
     enabled,
+    // 초대 링크로 들어온 요청을 화면을 다시 열지 않아도 보도록 주기적으로 다시 읽는다 (알림 API 가 아직 없음)
+    refetchInterval: enabled ? JOIN_REQUESTS_POLL_MS : false,
   });
 }
 

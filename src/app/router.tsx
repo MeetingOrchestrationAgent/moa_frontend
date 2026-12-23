@@ -142,6 +142,27 @@ export const router = createBrowserRouter([
     lazy: () =>
       import('@/pages/auth/AuthCompletePage').then((m) => ({ Component: m.AuthCompletePage })),
   },
+  // 회의 초대 링크. 브라우저와 Webex 패널(함께 열기) 양쪽에서 열린다
+  {
+    path: '/join/:code',
+    element: <EmbeddedAppLayout />,
+    hydrateFallbackElement: <EmbeddedHydrateFallback />,
+    errorElement: <RouteErrorPage />,
+    children: [
+      {
+        errorElement: <EmbeddedRouteErrorPage />,
+        children: [
+          {
+            index: true,
+            lazy: () =>
+              import('@/pages/embedded/invite/InvitePage').then((m) => ({
+                Component: m.InvitePage,
+              })),
+          },
+        ],
+      },
+    ],
+  },
   {
     path: paths.embeddedWebex,
     element: <EmbeddedAppLayout />,
