@@ -13,8 +13,15 @@ export interface SseStreamOptions {
   /** 이 HTTP 상태면 다시 시도하지 않는다 */
   isFatalStatus?: (status: number) => boolean;
   backoff?: (attempt: number) => number;
+  /**
+   * 이 시간 동안 받은 바이트가 없으면 끊긴 연결로 보고 다시 연결한다 (이슈 #50).
+   * 프록시(Vite, ngrok)를 거치면 서버가 구독을 끝내도 스트림이 닫히지 않는다. 서버는 15초마다 heartbeat 를 보낸다.
+   */
+  idleTimeoutMs?: number;
   fetch?: typeof fetch;
 }
+
+const DEFAULT_IDLE_TIMEOUT_MS = 45_000;
 
 const defaultFatal = (status: number) => [401, 403, 404].includes(status);
 
@@ -31,6 +38,7 @@ export function openSseStream(options: SseStreamOptions): () => void {
     onReconnected,
     isFatalStatus = defaultFatal,
     backoff = defaultBackoff,
+    idleTimeoutMs = DEFAULT_IDLE_TIMEOUT_MS,
   } = options;
   const doFetch = options.fetch ?? ((...args: Parameters<typeof fetch>) => fetch(...args));
 
@@ -77,14 +85,28 @@ export function openSseStream(options: SseStreamOptions): () => void {
 
     const parse = createSseParser(onMessage);
     const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+    const current = controller;
+    let idle: ReturnType<typeof setTimeout> | null = null;
+    const watch = () => {
+      if (idle) clearTimeout(idle);
+      idle = setTimeout(() => {
+        current.abort();
+        // fetch 구현에 따라 abort 만으로 읽기가 끝나지 않을 수 있어 직접 끝낸다
+        void reader.cancel().catch(() => {});
+      }, idleTimeoutMs);
+    };
+    watch();
     try {
       for (;;) {
         const { value, done } = await reader.read();
         if (done) break;
+        watch();
         parse(value);
       }
     } catch {
-      // 중단(close) 또는 네트워크 끊김
+      // 중단(close), 무응답 감시, 네트워크 끊김
+    } finally {
+      if (idle) clearTimeout(idle);
     }
     retry();
   }
