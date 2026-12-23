@@ -7,8 +7,9 @@
  *   ## 결정사항 / ## 미해결 사항
  *   - 항목
  *   ## 후속 작업
- *   - 내용 | 담당자 | 마감일(YYYY-MM-DD 또는 미정)
+ *   - 내용 | 담당자 | 마감일(YYYY-MM-DD 또는 미정)   (표 형식도 읽는다)
  *
+ * 각 부분의 본문은 마크다운 그대로 두고 화면이 렌더링한다 (이슈 #62).
  * 아는 제목이 하나도 없으면 null 을 돌려주고, 화면은 글 전체를 그대로 보여 준다.
  */
 
@@ -24,9 +25,8 @@ export interface ActionItem {
 export interface SummarySection {
   kind: SectionKind;
   title: string;
-  /** 항목이 아닌 문단 */
-  paragraphs: string[];
-  items: string[];
+  /** 제목 아래 본문 마크다운. 후속 작업에서는 할 일로 읽은 줄을 뺀 나머지(※ 메모 등) */
+  body: string;
   actionItems: ActionItem[];
 }
 
@@ -46,12 +46,15 @@ export const SECTION_TITLE: Record<Exclude<SectionKind, 'other'>, string> = {
 };
 
 function kindOf(title: string): SectionKind {
-  const key = title.replace(/[\s:：]/g, '');
+  const key = title.replace(/[\s:：*_]/g, '');
   return KNOWN.find((k) => k.names.includes(key))?.kind ?? 'other';
 }
 
-const HEADING = /^#{1,6}\s+(.+?)\s*#*\s*$/;
-const ITEM = /^(?:[-*•]|\d+[.)])\s+(.+)$/;
+const HEADING = /^(#{1,6})\s+(.+?)\s*#*\s*$/;
+const BULLET = /^(?:[-*•+]|\d+[.)])\s+(.+)$/;
+/** 표 구분선: --- | --- 또는 |:---|---:| */
+const TABLE_RULE = /^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?$/;
+const HEADER_CELLS = /^(내용|할\s*일|작업|담당자?|마감일?|기한)$/;
 const UNDECIDED = /^(미정|없음|-|n\/a|tbd)$/i;
 
 export function parseActionItem(text: string): ActionItem {
@@ -63,62 +66,68 @@ export function parseActionItem(text: string): ActionItem {
   };
 }
 
+/** 후속 작업 한 줄을 할 일로 읽는다. 할 일이 아니면 null, 표 머리 행·구분선이면 'skip' */
+function readActionLine(line: string): ActionItem | 'skip' | null {
+  if (TABLE_RULE.test(line)) return 'skip';
+  const bullet = BULLET.exec(line);
+  const text = (bullet ? bullet[1]! : line).replace(/^\|/, '').replace(/\|$/, '').trim();
+  if (!bullet && !line.includes('|')) return null;
+  const cells = text.split('|').map((c) => c.trim());
+  if (cells.length > 1 && cells.every((c) => HEADER_CELLS.test(c))) return 'skip';
+  return parseActionItem(text);
+}
+
+/**
+ * 요약 글을 아는 제목 기준으로 나눈다. 아는 제목 중 가장 큰 제목 단계보다 작은 제목(### 안건 등)은
+ * 나누지 않고 본문 마크다운에 남긴다.
+ */
 export function parseSummary(text: string): SummarySection[] | null {
-  const sections: SummarySection[] = [];
-  let current: SummarySection | null = null;
-  let paragraph: string[] = [];
+  const lines = text.split(/\r?\n/);
+  let level = 7;
+  for (const line of lines) {
+    const h = HEADING.exec(line.trim());
+    if (h && kindOf(h[2]!) !== 'other') level = Math.min(level, h[1]!.length);
+  }
+  if (level === 7) return null;
+
+  type Draft = { kind: SectionKind; title: string; lines: string[]; actionItems: ActionItem[] };
+  const drafts: Draft[] = [];
   const preamble: string[] = [];
+  let current: Draft | null = null;
 
-  const flush = () => {
-    if (paragraph.length === 0) return;
-    const joined = paragraph.join(' ');
-    if (current) current.paragraphs.push(joined);
-    else preamble.push(joined);
-    paragraph = [];
-  };
-
-  for (const raw of text.split(/\r?\n/)) {
+  for (const raw of lines) {
     const line = raw.trim();
-    const heading = HEADING.exec(line);
-    if (heading) {
-      flush();
-      const title = heading[1]!;
+    const h = HEADING.exec(line);
+    if (h && h[1]!.length <= level) {
+      const title = h[2]!;
       const kind = kindOf(title);
-      current = {
-        kind,
-        title: kind === 'other' ? title : SECTION_TITLE[kind],
-        paragraphs: [],
-        items: [],
-        actionItems: [],
-      };
-      sections.push(current);
+      current = { kind, title: kind === 'other' ? title : SECTION_TITLE[kind], lines: [], actionItems: [] };
+      drafts.push(current);
       continue;
     }
-    if (!line) {
-      flush();
+    if (!current) {
+      preamble.push(raw);
       continue;
     }
-    const item = ITEM.exec(line);
-    if (item && current) {
-      flush();
-      if (current.kind === 'actionItems') current.actionItems.push(parseActionItem(item[1]!));
-      else current.items.push(item[1]!);
-      continue;
+    if (current.kind === 'actionItems' && line) {
+      const item = readActionLine(line);
+      if (item === 'skip') continue;
+      if (item) {
+        current.actionItems.push(item);
+        continue;
+      }
     }
-    paragraph.push(line);
+    current.lines.push(raw);
   }
-  flush();
 
-  if (!sections.some((s) => s.kind !== 'other')) return null;
-  if (preamble.length > 0) {
-    sections.unshift({
-      kind: 'other',
-      title: '',
-      paragraphs: preamble,
-      items: [],
-      actionItems: [],
-    });
-  }
+  const sections: SummarySection[] = drafts.map((d) => ({
+    kind: d.kind,
+    title: d.title,
+    body: d.lines.join('\n').trim(),
+    actionItems: d.actionItems,
+  }));
+  const intro = preamble.join('\n').trim();
+  if (intro) sections.unshift({ kind: 'other', title: '', body: intro, actionItems: [] });
   return sections;
 }
 

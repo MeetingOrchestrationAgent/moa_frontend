@@ -1,6 +1,6 @@
 import { paths } from '@/app/paths';
 import type { MeetingDetail, Participant, Summary } from '@/shared/model';
-import { Button, PersonChip, StateView } from '@/shared/ui';
+import { Button, Markdown, PersonChip, StateView } from '@/shared/ui';
 import { useParticipants } from '../live/liveQueries';
 import { isMeetingLive, useMeetingOutlet } from '../meetingContext';
 import { TabPane } from '../TabPane';
@@ -140,18 +140,11 @@ function SummaryContent({ meeting }: { meeting: MeetingDetail }) {
 function SummaryBody({ summary }: { summary: Summary }) {
   const sections = parseSummary(summary.summary);
   if (!sections) {
-    // 양식을 지키지 않은 요약은 글 전체를 그대로 보여 준다
+    // 양식을 지키지 않은 요약은 글 전체를 마크다운으로 보여 준다
     return (
       <section className={styles.section} aria-label="요약">
         <h2 className={styles.heading}>요약</h2>
-        {summary.summary
-          .split(/\n\s*\n/)
-          .filter((p) => p.trim())
-          .map((p, i) => (
-            <p key={i} className={styles.paragraph}>
-              {p.trim()}
-            </p>
-          ))}
+        <Markdown className={styles.markdown}>{summary.summary}</Markdown>
       </section>
     );
   }
@@ -165,28 +158,15 @@ function SummaryBody({ summary }: { summary: Summary }) {
 }
 
 function SectionView({ section: s }: { section: SummarySection }) {
-  const empty = s.paragraphs.length === 0 && s.items.length === 0 && s.actionItems.length === 0;
-  const List = s.kind === 'decisions' ? 'ol' : 'ul';
+  const empty = !s.body && s.actionItems.length === 0;
   return (
     <section className={styles.section} aria-label={s.title || '요약'}>
       {s.title && <h2 className={styles.heading}>{s.title}</h2>}
-      {s.paragraphs.map((p, i) => (
-        <p key={i} className={styles.paragraph}>
-          {p}
-        </p>
-      ))}
-      {s.items.length > 0 && (
-        <List className={styles.list}>
-          {s.items.map((item, i) => (
-            <li key={i}>{item}</li>
-          ))}
-        </List>
-      )}
       {s.actionItems.length > 0 && (
         <ul className={styles.actions}>
           {s.actionItems.map((a, i) => (
             <li key={i} className={styles.action}>
-              <span>{a.content}</span>
+              <Markdown className={styles.actionText}>{a.content}</Markdown>
               <span className={styles.actionMeta}>
                 {a.assignee ?? <span className={styles.undecided}>담당자 미정</span>}
                 {' · '}
@@ -196,6 +176,7 @@ function SectionView({ section: s }: { section: SummarySection }) {
           ))}
         </ul>
       )}
+      {s.body && <Markdown className={styles.markdown}>{s.body}</Markdown>}
       {empty && <p className={styles.none}>없음</p>}
     </section>
   );
