@@ -85,6 +85,7 @@ export function createMeetingEventHandlers(qc: QueryClient, meetingId: string) {
     void qc.invalidateQueries({ queryKey: meetingKeys.detail(meetingId), exact: true });
     void qc.invalidateQueries({ queryKey: liveKeys.interactions(meetingId), exact: true });
     void qc.invalidateQueries({ queryKey: liveKeys.participants(meetingId), exact: true });
+    void qc.invalidateQueries({ queryKey: liveKeys.summary(meetingId), exact: true });
     const key = liveKeys.transcripts(meetingId);
     const query = qc.getQueryCache().find({ queryKey: key, exact: true });
     if (!query) return;
