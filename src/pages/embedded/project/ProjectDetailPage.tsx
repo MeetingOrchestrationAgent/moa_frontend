@@ -77,32 +77,17 @@ function ConnectMeeting({ project }: { project: Project }) {
   const register = useRegisterMeeting(project.projectId);
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
-  const [joinUrl, setJoinUrl] = useState('');
   const c = current.data;
   if (c?.kind !== 'unregistered') return null;
-  const validUrl =
-    !joinUrl.trim() || /^https:\/\/(?:[a-z0-9-]+\.)*webex\.com\//i.test(joinUrl.trim());
 
+  // 봇이 들어갈 회의 주소는 백엔드가 예약 회의 ID 로 Webex 에서 찾는다 (이슈 #48). 따로 입력받지 않는다
   return (
     <div className={styles.block}>
-      <label>
-        Webex 참가 링크 (선택)
-        <input
-          className={styles.input}
-          type="url"
-          value={joinUrl}
-          onChange={(event) => setJoinUrl(event.target.value)}
-          aria-invalid={!validUrl}
-        />
-      </label>
-      {!validUrl && (
-        <span className={styles.fieldError}>Webex의 HTTPS 참가 링크를 입력해 주세요.</span>
-      )}
       <Button
         size="lg"
         block
         icon={<VideoIcon size={15} />}
-        disabled={register.isPending || !validUrl}
+        disabled={register.isPending}
         onClick={() => {
           register.reset();
           setOpen(true);
@@ -121,7 +106,6 @@ function ConnectMeeting({ project }: { project: Project }) {
             {
               webexMeetingId: c.webexMeetingId,
               webexScheduledMeetingId: c.webexScheduledMeetingId ?? undefined,
-              webexJoinUrl: joinUrl.trim() || undefined,
               title,
             },
             {
