@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { paths } from '@/app/paths';
 import type { Meeting, Project } from '@/shared/model';
@@ -15,6 +16,7 @@ import {
 } from '@/shared/ui';
 import { formatDateTime } from '../meeting/meetingStatus';
 import styles from './Project.module.css';
+import { MeetingTitleDialog } from './MeetingTitleDialog';
 import { ProjectGate } from './ProjectGate';
 import {
   useCurrentWebexMeeting,
@@ -23,12 +25,12 @@ import {
   useRegisterMeeting,
 } from './projectQueries';
 import {
+  defaultMeetingTitle,
   MEETING_STATUS_LABEL,
   meetingTarget,
   memberSummary,
   sortMeetings,
   sortMembers,
-  errorText,
 } from './projectRules';
 import { EmbeddedHeader } from '../EmbeddedHeader';
 
@@ -55,7 +57,7 @@ function ProjectDetail({ project }: { project: Project }) {
           </IconButton>
         </div>
         {/* TODO(명세): 디자인의 프로젝트 설명은 Project 에 없다 (이슈 #19) */}
-        <ConnectMeeting projectId={project.projectId} />
+        <ConnectMeeting project={project} />
         <Members projectId={project.projectId} />
       </div>
       {/* TODO(명세): 디자인의 "목표 및 제약사항"은 Project 에 없다. 명세에 추가되면 넣는다 (이슈 #19) */}
@@ -66,12 +68,15 @@ function ProjectDetail({ project }: { project: Project }) {
 
 /**
  * 현재 Webex 회의 연결 (A01). Webex 회의 안에서 열렸고 그 회의가 아직 등록되지 않았을 때만 보인다.
- * 등록하면 그 회의의 AI 채팅(E-03)으로 간다. 호스트 확인은 서버가 한다.
+ * 누르면 회의 이름을 정하고(기본 "{프로젝트 이름}의 {n}번째 회의"), 등록하면 그 회의의 AI 채팅(E-03)으로 간다.
+ * 호스트 확인은 서버가 한다.
  */
-function ConnectMeeting({ projectId }: { projectId: string }) {
+function ConnectMeeting({ project }: { project: Project }) {
   const current = useCurrentWebexMeeting();
-  const register = useRegisterMeeting(projectId);
+  const meetings = useProjectMeetings(project.projectId);
+  const register = useRegisterMeeting(project.projectId);
   const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
   const c = current.data;
   if (c?.kind !== 'unregistered') return null;
 
@@ -82,21 +87,31 @@ function ConnectMeeting({ projectId }: { projectId: string }) {
         block
         icon={<VideoIcon size={15} />}
         disabled={register.isPending}
-        aria-busy={register.isPending}
-        onClick={() =>
-          register.mutate(
-            { webexMeetingId: c.webexMeetingId, title: c.title?.trim() || 'Webex 회의' },
-            { onSuccess: (m) => navigate(paths.embedded.meetingChat(m.meetingId)) },
-          )
-        }
+        onClick={() => {
+          register.reset();
+          setOpen(true);
+        }}
       >
         현재 Webex 회의 연결
       </Button>
-      {register.isError && (
-        <span className={styles.fieldError} role="alert">
-          {errorText(register.error)}
-        </span>
-      )}
+      <MeetingTitleDialog
+        open={open}
+        initialTitle={defaultMeetingTitle(project.name, meetings.data?.length ?? 0)}
+        pending={register.isPending}
+        error={register.error}
+        onCancel={() => setOpen(false)}
+        onSubmit={(title) =>
+          register.mutate(
+            { webexMeetingId: c.webexMeetingId, title },
+            {
+              onSuccess: (m) => {
+                setOpen(false);
+                navigate(paths.embedded.meetingChat(m.meetingId));
+              },
+            },
+          )
+        }
+      />
     </div>
   );
 }
