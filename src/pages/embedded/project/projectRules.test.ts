@@ -12,6 +12,7 @@ import {
   defaultMeetingTitle,
   MEETING_TITLE_MAX,
   meetingTitleError,
+  webexMeetingIds,
 } from './projectRules';
 
 describe('권한 (명세)', () => {
@@ -89,5 +90,26 @@ describe('회의 이름', () => {
     expect(meetingTitleError('   ')).toBe('회의 이름을 입력해 주세요.');
     expect(meetingTitleError('가'.repeat(MEETING_TITLE_MAX))).toBeNull();
     expect(meetingTitleError('가'.repeat(MEETING_TITLE_MAX + 1))).toContain('100자');
+  });
+});
+
+describe('회의 등록 Webex ID (이슈 #48)', () => {
+  it('회의 구분은 instanceId, Webex 조회용으로 예약 회의 ID 를 함께 보낸다', () => {
+    expect(
+      webexMeetingIds({
+        id: '4fed49727bd946e18d3d3a991cf3cf6b',
+        instanceId: '6a13a5b2-d596-5524-b535-e2cd053485d1',
+      }),
+    ).toEqual({
+      webexMeetingId: '6a13a5b2-d596-5524-b535-e2cd053485d1',
+      webexScheduledMeetingId: '4fed49727bd946e18d3d3a991cf3cf6b',
+    });
+  });
+
+  it('instanceId 가 없으면 예약 회의 ID 로 구분한다', () => {
+    expect(webexMeetingIds({ id: '4fed49727bd946e18d3d3a991cf3cf6b', instanceId: null })).toEqual({
+      webexMeetingId: '4fed49727bd946e18d3d3a991cf3cf6b',
+      webexScheduledMeetingId: '4fed49727bd946e18d3d3a991cf3cf6b',
+    });
   });
 });

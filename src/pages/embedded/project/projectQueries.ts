@@ -17,6 +17,7 @@ import {
 import type { Member, Project } from '@/shared/model';
 import { getWebexContext } from '@/shared/webex/context';
 import { projectKeys } from '../meeting/meetingQueries';
+import { webexMeetingIds } from './projectRules';
 
 export { useProject } from '../meeting/meetingQueries';
 
@@ -62,7 +63,12 @@ export function useProjectMeetings(projectId: string) {
 export type CurrentWebexMeeting =
   | { kind: 'outside' }
   | { kind: 'registered'; meetingId: string; projectId: string }
-  | { kind: 'unregistered'; webexMeetingId: string; title: string | null }
+  | {
+      kind: 'unregistered';
+      webexMeetingId: string;
+      webexScheduledMeetingId: string | null;
+      title: string | null;
+    }
   /** 다른 프로젝트에 등록돼 있어 볼 수 없거나(403) 확인하지 못함 */
   | { kind: 'unknown' };
 
@@ -78,13 +84,14 @@ export function useCurrentWebexMeeting() {
         return { kind: 'outside' };
       }
       try {
-        const webexMeetingId = context.meeting.instanceId || context.meeting.id;
+        const { webexMeetingId, webexScheduledMeetingId } = webexMeetingIds(context.meeting);
         const meeting = await findMeetingByWebex(webexMeetingId, signal);
         return meeting
           ? { kind: 'registered', meetingId: meeting.meetingId, projectId: meeting.projectId }
           : {
               kind: 'unregistered',
               webexMeetingId,
+              webexScheduledMeetingId,
               title: context.meeting.title,
             };
       } catch {
@@ -161,6 +168,7 @@ export function useRegisterMeeting(projectId: string) {
   return useMutation({
     mutationFn: async (body: {
       webexMeetingId: string;
+      webexScheduledMeetingId?: string;
       webexJoinUrl?: string;
       title: string;
     }): Promise<{ meetingId: string }> => {

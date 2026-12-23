@@ -16,6 +16,19 @@ export function removeBlockReason(member: Pick<Member, 'role'>): string | null {
   return member.role === 'OWNER' ? '소유자는 삭제할 수 없습니다' : null;
 }
 
+/**
+ * A01 에 보낼 Webex 회의 ID 두 가지 (이슈 #48).
+ * - webexMeetingId: 회의를 시작할 때마다 새로 생기는 instanceId 로 MOA 회의를 구분한다. 없으면 meeting.id
+ * - webexScheduledMeetingId: 예약 회의 ID(meeting.id). instanceId 는 파생 ID 라 Webex 회의 조회 API 가 받지 않아,
+ *   백엔드가 AI 입장(A04) 때 봇 입장 주소(webLink)를 이 값으로 찾는다
+ */
+export function webexMeetingIds(meeting: { id: string; instanceId: string | null }) {
+  return {
+    webexMeetingId: meeting.instanceId || meeting.id,
+    webexScheduledMeetingId: meeting.id || null,
+  };
+}
+
 /** 프로젝트 하위 화면(멤버·설정·회의) 맨 위 줄 뒤로 가기 옆 위치 표시 */
 export const projectContext = (name: string) => `PROJECT - ${name}`;
 

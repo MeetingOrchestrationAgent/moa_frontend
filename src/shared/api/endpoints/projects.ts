@@ -70,7 +70,13 @@ export async function listProjectMeetings(
  */
 export async function registerMeeting(
   projectId: string,
-  body: { webexMeetingId: string; title: string; webexJoinUrl?: string },
+  body: {
+    webexMeetingId: string;
+    title: string;
+    webexJoinUrl?: string;
+    /** 예약 회의 ID(Embedded SDK meeting.id). 백엔드가 AI 입장 때 Webex webLink 조회에 쓴다 */
+    webexScheduledMeetingId?: string;
+  },
 ) {
   return withMeetingStatus(await api.post<Meeting>(`${base(projectId)}/meetings`, body));
 }

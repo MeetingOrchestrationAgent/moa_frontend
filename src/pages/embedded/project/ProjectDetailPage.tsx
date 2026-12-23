@@ -118,7 +118,12 @@ function ConnectMeeting({ project }: { project: Project }) {
         onCancel={() => setOpen(false)}
         onSubmit={(title) =>
           register.mutate(
-            { webexMeetingId: c.webexMeetingId, webexJoinUrl: joinUrl.trim() || undefined, title },
+            {
+              webexMeetingId: c.webexMeetingId,
+              webexScheduledMeetingId: c.webexScheduledMeetingId ?? undefined,
+              webexJoinUrl: joinUrl.trim() || undefined,
+              title,
+            },
             {
               onSuccess: (m) => {
                 setOpen(false);
