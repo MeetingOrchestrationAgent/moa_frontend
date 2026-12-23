@@ -31,8 +31,8 @@ function transport() {
     : createWebSocketTransport(env.wsBaseUrl);
 }
 
-/** 다시 시도해도 소용없는 티켓 오류 (로그인 만료·권한 없음·회의 없음) */
-const isFatal = (e: unknown) => isApiError(e) && [401, 403, 404].includes(e.status);
+/** 다시 시도해도 소용없는 티켓 오류 (로그인 만료·권한 없음·회의 없음·서버에 아직 없는 기능) */
+const isFatal = (e: unknown) => isApiError(e) && [401, 403, 404, 501].includes(e.status);
 
 /**
  * W01 연결. 종료되지 않은 회의(REGISTERED·ACTIVE·ENDING)에서 연다.

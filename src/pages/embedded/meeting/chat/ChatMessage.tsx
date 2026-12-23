@@ -83,6 +83,7 @@ function Answer({ meetingId, meetingTitle, interaction: i, participants }: Answe
         MOA{meta && ` · ${meta}`}
         {progress && <Dots />}
       </span>
+      {progress && i.answerText && <p className={styles.answerText}>{i.answerText}</p>}
       {i.status === 'COMPLETED' && i.answerText && (
         <>
           <p className={styles.answerText}>{i.answerText}</p>

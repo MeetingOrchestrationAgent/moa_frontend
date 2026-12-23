@@ -16,6 +16,11 @@ export const env = {
    */
   useFixtures: import.meta.env.DEV && import.meta.env.VITE_API_FIXTURES !== '0',
   /**
+   * 가짜 데이터 모드에서도 실제 백엔드로 보낼 경로 (쉼표로 구분, src/shared/api/livePaths.ts).
+   * 백엔드가 일부 API 만 구현한 동안 화면을 섞어서 확인할 때 쓴다. dev 모드에서만 읽는다.
+   */
+  apiLivePaths: import.meta.env.DEV ? import.meta.env.VITE_API_LIVE_PATHS || '' : '',
+  /**
    * U01 Webex 로그인을 여는 방식. redirect: 패널 안에서 302 로 이동, popup: 새 창.
    * 패널(iframe) 안에서 Webex 인가 화면이 막히면 popup 으로 바꾼다.
    */
