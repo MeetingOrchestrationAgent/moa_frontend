@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router';
 import { Button, Screen, StateView, VideoIcon } from '@/shared/ui';
+import { isWebexContextError } from '@/shared/webex/WebexContextError';
 import { entryDeps } from './entry/entryDeps';
 import { entryRedirect, resolveEntry } from './entry/resolveEntry';
 import { EmbeddedHeader } from './EmbeddedHeader';
@@ -36,12 +37,18 @@ export function WebexEntryPage() {
   if (!result || target || entry.isFetching) {
     body = <StateView kind="loading" description="Webex 회의에 연결하는 중입니다" />;
   } else if (result.kind === 'outside-webex') {
+    // 패널 안인데 회의 정보만 못 읽은 경우는 '밖에서 열었다'고 안내하지 않는다
+    const inMeetingPanel = isWebexContextError(result.error) && result.error.reason === 'meeting';
     body = (
       <StateView
         kind="info"
         icon={<VideoIcon size={20} />}
-        title="Webex 회의 안에서 열어 주세요"
-        description="MOA 는 Webex 회의의 앱 패널에서 사용할 수 있습니다. 회의에 참여한 뒤 앱을 다시 열어 주세요."
+        title={inMeetingPanel ? '회의 정보를 읽지 못했습니다' : 'Webex 회의 안에서 열어 주세요'}
+        description={
+          inMeetingPanel
+            ? '회의에 참여한 상태인지 확인한 뒤 다시 시도해 주세요.'
+            : 'MOA 는 Webex 회의의 앱 패널에서 사용할 수 있습니다. 회의에 참여한 뒤 앱을 다시 열어 주세요.'
+        }
         actions={
           <Button variant="secondary" onClick={() => void entry.refetch()}>
             다시 시도
