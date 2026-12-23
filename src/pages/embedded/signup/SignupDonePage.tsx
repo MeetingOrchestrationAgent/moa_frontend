@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { Navigate } from 'react-router';
 import { paths } from '@/app/paths';
 import { isApiError } from '@/shared/api';
+import { pendingInvite } from '@/shared/auth/pendingInvite';
 import { tokenStore } from '@/shared/auth/tokenStore';
 import { displayName, needsSignup } from '@/shared/model';
 import { Button, CheckIcon, MoaMark, StateView } from '@/shared/ui';
@@ -16,6 +18,8 @@ const PROVIDER_LABEL: Record<string, string> = { WEBEX: 'Webex 계정' };
 export function SignupDonePage() {
   const me = useMe();
   const inMeeting = useInWebexMeeting().data === true;
+  // 초대 링크에서 가입을 시작했으면 그 초대로 이어간다
+  const [inviteCode] = useState(() => pendingInvite.get());
 
   if (!tokenStore.getAccessToken()) return <Navigate to={paths.embedded.login} replace />;
   if (me.isPending) {
@@ -80,7 +84,11 @@ export function SignupDonePage() {
       </main>
 
       <div className={styles.actions}>
-        {inMeeting ? (
+        {inviteCode ? (
+          <Button variant="primary" size="xl" block to={paths.invite(inviteCode)} replace>
+            초대받은 회의로 계속
+          </Button>
+        ) : inMeeting ? (
           <Button variant="primary" size="xl" block to={paths.embedded.entry} replace>
             회의로 돌아가기
           </Button>

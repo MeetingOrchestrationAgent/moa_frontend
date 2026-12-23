@@ -56,9 +56,7 @@ export function useResolveJoinRequest() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ request, decision }: { request: JoinRequest; decision: JoinDecision }) =>
-      decision === 'ACCEPTED'
-        ? acceptJoinRequest(request.joinRequestId)
-        : rejectJoinRequest(request.joinRequestId),
+      decision === 'ACCEPTED' ? acceptJoinRequest(request) : rejectJoinRequest(request),
     onSettled: (_, __, { request }) => {
       void qc.invalidateQueries({ queryKey: notificationKeys.list });
       void qc.invalidateQueries({ queryKey: projectKeys.members(request.projectId) });

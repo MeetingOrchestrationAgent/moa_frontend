@@ -20,6 +20,9 @@ export function AuthCompletePage() {
   );
   const returnTo = loginReturnTo();
   const embedded = returnTo?.startsWith(paths.embeddedWebex) ?? false;
+  // 초대 링크에서 시작한 로그인이면 초대 화면으로 돌아가 다시 시도한다
+  const fromInvite = returnTo?.startsWith('/join/') ?? false;
+  const retryTo = fromInvite && returnTo ? returnTo : embedded ? paths.embedded.login : paths.home;
 
   useEffect(() => {
     if (!callback) return;
@@ -54,7 +57,7 @@ export function AuthCompletePage() {
       title="로그인을 마치지 못했습니다"
       error={error}
       actions={
-        <Button variant="secondary" to={embedded ? paths.embedded.login : paths.home}>
+        <Button variant="secondary" to={retryTo}>
           다시 로그인
         </Button>
       }

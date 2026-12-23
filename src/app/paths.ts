@@ -6,6 +6,8 @@ export const paths = {
   home: '/',
   /** 로그인 콜백이 돌아오는 React 경로 (#status=LOGIN|SIGNUP&ticket=...) */
   authComplete: '/auth/complete',
+  /** 회의 초대 링크. moa_backend I01 이 `{프론트 주소}/join/{code}` 로 만든다 */
+  invite: (code: string) => `/join/${enc(code)}`,
   embeddedWebex: embeddedRoot,
   /** 개발 모드 전용 PoC 진단 화면 */
   embeddedWebexDebug: `${embeddedRoot}/debug`,
