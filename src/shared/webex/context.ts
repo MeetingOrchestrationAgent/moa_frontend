@@ -26,19 +26,8 @@ export interface WebexContext {
 const MEETING_ATTEMPTS = 6;
 const MEETING_RETRY_MS = 800;
 
-/** Webex 앱 패널은 iframe 이다. iframe 이 아니면 SDK 를 기다리지 않는다 */
-export function isInFrame(win: { self: unknown; top: unknown } = window): boolean {
-  try {
-    return win.self !== win.top;
-  } catch {
-    // 다른 출처의 top 에 접근하면 막힌다. 그 자체가 iframe 이라는 뜻이다
-    return true;
-  }
-}
-
 export async function getWebexContext(): Promise<WebexContext> {
   if (import.meta.env.DEV && env.useFixtures) return fixtureWebexContext();
-  if (!isInFrame()) throw new WebexContextError('Webex 회의 안에서 열어 주세요.');
   return loadWebexContext(getEmbeddedApp);
 }
 

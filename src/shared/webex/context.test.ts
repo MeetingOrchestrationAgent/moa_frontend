@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { isInFrame, loadWebexContext, type WebexAppLike } from './context';
+import { loadWebexContext, type WebexAppLike } from './context';
 import { WebexContextError } from './WebexContextError';
 
 function app(getMeeting: WebexAppLike['context']['getMeeting']): WebexAppLike {
@@ -39,13 +39,5 @@ describe('loadWebexContext', () => {
       (e: unknown) => e,
     );
     expect((err as WebexContextError).reason).toBe('outside');
-  });
-});
-
-describe('isInFrame', () => {
-  it('top 이 자기 자신이면 iframe 이 아니다', () => {
-    const w = {};
-    expect(isInFrame({ self: w, top: w })).toBe(false);
-    expect(isInFrame({ self: w, top: {} })).toBe(true);
   });
 });
