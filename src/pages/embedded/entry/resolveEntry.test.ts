@@ -17,6 +17,7 @@ function deps(overrides: Partial<EntryDeps> = {}): EntryDeps {
     clearToken: vi.fn(),
     getMe: vi.fn().mockResolvedValue(fixtureUser),
     findMeeting: vi.fn().mockResolvedValue(fixtureMeeting),
+    joinMeeting: vi.fn().mockResolvedValue({}),
     ...overrides,
   };
 }
@@ -65,6 +66,32 @@ describe('resolveEntry', () => {
       meeting: fixtureMeeting,
     });
     expect(d.findMeeting).toHaveBeenCalledWith('webex-meeting-1', undefined);
+    expect(d.joinMeeting).toHaveBeenCalledWith(fixtureMeeting.meetingId);
+  });
+
+  it('미등록이면 참가 등록(A21)을 부르지 않는다', async () => {
+    const d = deps({ findMeeting: vi.fn().mockResolvedValue(null) });
+    await expect(resolveEntry(d)).resolves.toMatchObject({ kind: 'unregistered' });
+    expect(d.joinMeeting).not.toHaveBeenCalled();
+  });
+
+  it('A21 이 종료된 회의(409 MEETING_ALREADY_ENDED)면 그대로 회의로 간다', async () => {
+    const ended = new ApiError(409, { code: 'MEETING_ALREADY_ENDED', message: '종료' });
+    await expect(
+      resolveEntry(deps({ joinMeeting: vi.fn().mockRejectedValue(ended) })),
+    ).resolves.toMatchObject({ kind: 'meeting', meeting: fixtureMeeting });
+  });
+
+  it('A21 의 403 은 권한 없음, 401 은 다시 로그인, 그 밖은 오류', async () => {
+    await expect(
+      resolveEntry(deps({ joinMeeting: vi.fn().mockRejectedValue(apiError(403)) })),
+    ).resolves.toMatchObject({ kind: 'forbidden' });
+    const d = deps({ joinMeeting: vi.fn().mockRejectedValue(apiError(401)) });
+    await expect(resolveEntry(d)).resolves.toEqual({ kind: 'login', reason: 'expired' });
+    expect(d.clearToken).toHaveBeenCalled();
+    await expect(
+      resolveEntry(deps({ joinMeeting: vi.fn().mockRejectedValue(apiError(500)) })),
+    ).resolves.toMatchObject({ kind: 'error' });
   });
 
   it('미등록(null), 403, 500 을 구분한다', async () => {

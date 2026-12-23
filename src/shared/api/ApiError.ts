@@ -11,6 +11,8 @@ export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
   readonly requestId?: string;
+  /** 오류 본문의 code·message·requestId 밖 필드. 예: A01 409 MEETING_EXISTS 의 meetingId */
+  readonly details: Readonly<Record<string, unknown>>;
 
   constructor(status: number, body: ApiErrorBody, options?: { cause?: unknown }) {
     super(body.message, options);
@@ -18,6 +20,11 @@ export class ApiError extends Error {
     this.status = status;
     this.code = body.code;
     this.requestId = body.requestId;
+    const details: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(body)) {
+      if (key !== 'code' && key !== 'message' && key !== 'requestId') details[key] = value;
+    }
+    this.details = details;
   }
 
   /** 4xx: 같은 요청을 다시 보내도 결과가 같으므로 재시도하지 않는다 */

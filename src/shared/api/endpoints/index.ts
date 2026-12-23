@@ -1,6 +1,12 @@
 export { exchangeLoginTicket, getMe, signup, webexLoginStartUrl } from './auth';
 export type { AgreementsRequest, SignupRequest, TokenResponse } from './auth';
-export { controlCollection, findMeetingByWebex, getMeeting, submitConsent } from './meetings';
+export {
+  controlCollection,
+  findMeetingByWebex,
+  getMeeting,
+  joinMeeting,
+  submitConsent,
+} from './meetings';
 export type {
   CollectionAction,
   CollectionResponse,
@@ -10,6 +16,7 @@ export type {
 export {
   createProject,
   deleteProject,
+  existingMeetingId,
   getProject,
   listMembers,
   listProjectMeetings,
